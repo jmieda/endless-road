@@ -209,6 +209,10 @@ const ACCESSORIES = [
     fit: { front: { w: 0.98, h: 1.2, dx: 0, dy: -0.36 }, right: { w: 0.3, h: 1.05, dx: -0.04, dy: -0.32 }, back: { w: 0.98, h: 1.15, dx: 0, dy: -0.3 } } },
   { id: "pinkshirt", slot: "body", icon: "👕", name: "연핑크 티셔츠", price: 500, look: "pink",
     imgs: { front: loadImg("acc_pinkshirt_front.png") } }, // 상점 미리보기
+  { id: "skyshirt", slot: "body", icon: "👕", name: "하늘색 티셔츠", price: 500, look: "sky",
+    imgs: { front: loadImg("acc_skyshirt_front.png") } },
+  { id: "blackshirt", slot: "body", icon: "👕", name: "검정색 티셔츠", price: 500, look: "black",
+    imgs: { front: loadImg("acc_blackshirt_front.png") } },
 ];
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
@@ -217,6 +221,10 @@ const LOOK_SETS = {
   "ribbon":      headWalk("ribbon", RIBBON_H),
   "pink":        headWalk("pink", ONE_H),
   "ribbon+pink": headWalk("ribbonpink", RIBBON_H),
+  "sky":          headWalk("sky", ONE_H),
+  "ribbon+sky":   headWalk("ribbonsky", RIBBON_H),
+  "black":        headWalk("black", ONE_H),
+  "ribbon+black": headWalk("ribbonblack", RIBBON_H),
 };
 function currentLookSet() {
   const key = ["head", "body"].map((slot) => {
