@@ -59,7 +59,7 @@
   }
   .top:active { background: #e0704f; }
   #btnPreview { top: 16%; background: rgba(60,90,150,0.9); }
-  #btnFull { left: auto; right: 1%; top: 14%; background: rgba(20,30,25,0.6); }
+  #btnFull { left: auto; right: 1%; top: 19.5%; background: rgba(20,30,25,0.6); }
   /* 마우스로 하는 컴퓨터에서는 화살표 버튼이 필요 없어요 (키보드 사용) */
   @media (hover: hover) and (pointer: fine) {
     .ctl, #btnFull { display: none !important; }
@@ -489,7 +489,7 @@ function updateLobby() {
   if (shopRefundNotice) { addText(shopRefundNotice, W / 2, H / 2 - 60, "#ffe14d", 18); texts[texts.length - 1].life = 240; shopRefundNotice = null; }
   updatePet(); // 펫은 창이 열려 있어도 혼자 계속 돌아다녀요
   if (hatch) { updateHatch(); return; } // 부화소 창이 열려 있으면 캐릭터는 멈춰요
-  if (petWin) return;                    // 나의 펫 창이 열려 있어도 멈춰요
+  if (petWin || dexWin) return;          // 나의 펫 / 도감 창이 열려 있어도 멈춰요
   if (flashDir !== 0 || shop) return; // 번쩍이거나 상점이 열려 있으면 멈춰요
   const p = lobbyPlayer;
   let dx = 0, dy = 0;
@@ -734,6 +734,7 @@ function drawLobby() {
   drawPetButton();
   drawHatchWindow();
   drawPetWindow();
+  drawDexWindow();
 }
 
 // ---------- 🥚 부화소 건물 그림 ----------
@@ -872,6 +873,8 @@ function drawPet(p) {
 
 // ---------- 🐾 나의 펫 ----------
 let petWin = false; // 나의 펫 창이 열려 있는지
+let dexWin = false; // 📖 펫 도감 창이 열려 있는지
+const DEX_BTN = { x: W + OFF - 128, y: 106, w: 108, h: 34 };     // 나의 펫 버튼 바로 아래
 const PET_BTN = { x: W + OFF - 128, y: 64, w: 108, h: 34 };     // 마을 오른쪽 위 버튼
 function petCloseRect() { return { x: W / 2 - 80, y: 626, w: 160, h: 44 }; }
 const PETS = [ // 펫 목록
@@ -893,14 +896,75 @@ const PETS = [ // 펫 목록
     ability: (lv) => "🎯 추격 파이어볼 +" + lv },
 ];
 function drawPetButton() {
-  if (shop || hatch || petWin) return;
-  const b = PET_BTN;
-  ctx.fillStyle = "rgba(91,61,34,0.92)";
-  ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 2;
-  ctx.strokeRect(b.x, b.y, b.w, b.h);
-  ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
-  ctx.fillText("🐾 나의 펫", b.x + b.w / 2, b.y + 23);
+  if (shop || hatch || petWin || dexWin) return;
+  for (const [b, label] of [[PET_BTN, "🐾 나의 펫"], [DEX_BTN, "📖 펫 도감"]]) {
+    ctx.fillStyle = "rgba(91,61,34,0.92)";
+    ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 2;
+    ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(label, b.x + b.w / 2, b.y + 23);
+  }
+}
+// 아직 못 얻은 펫: 모양만 검은 그림자로 그려요
+const silCanvas = document.createElement("canvas");
+silCanvas.width = 256; silCanvas.height = 256;
+const silCtx = silCanvas.getContext("2d");
+function drawPetSilhouette(kind, x, y, h) {
+  const v = (PET_VIEWS[kind] || RABBIT_VIEWS).front, img = v.img;
+  if (!img.complete || !img.naturalWidth) return;
+  const fw = img.naturalWidth / RABBIT.frames, fh = img.naturalHeight;
+  h *= v.scale;
+  const w = h * fw / fh;
+  silCtx.globalCompositeOperation = "source-over";
+  silCtx.clearRect(0, 0, 256, 256);
+  silCtx.drawImage(img, 0, 0, fw, fh, 0, 0, 256 * fw / fh, 256);
+  silCtx.globalCompositeOperation = "source-in"; // 그림이 있는 곳만 검게 칠하기
+  silCtx.fillStyle = "#1a1210";
+  silCtx.fillRect(0, 0, 256, 256);
+  ctx.imageSmoothingEnabled = true;
+  ctx.drawImage(silCanvas, 0, 0, 256 * fw / fh, 256, x - w * v.footX, y - h * v.footY, w, h);
+}
+// 펫마다 부화 확률 (%)
+function hatchChance(kind) { const h = HATCH_TABLE.find((q) => q.kind === kind); return h ? h.chance : 0; }
+// 📖 펫 도감 창
+function drawDexWindow() {
+  if (!dexWin) return;
+  ctx.fillStyle = "rgba(0,0,0,0.7)";
+  ctx.fillRect(-OFF, 0, SW, H);
+  const px = -170, py = 95, pw = W + 340, ph = 610;
+  ctx.fillStyle = "#3f4a2a"; ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 4; ctx.strokeRect(px, py, pw, ph);
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#ffe14d"; ctx.font = "bold 26px sans-serif";
+  const found = PETS.filter((pt) => pt.level() > 0).length;
+  ctx.fillText("📖 펫 도감  (" + found + " / " + PETS.length + ")", W / 2, py + 45);
+  const cw = (pw - 60) / 2;
+  PETS.forEach((pt, i) => {
+    const cx = px + 20 + (i % 2) * (cw + 20);
+    const cy = py + 62 + Math.floor(i / 2) * 104;
+    const have = pt.level() > 0;
+    ctx.fillStyle = have ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.25)";
+    ctx.fillRect(cx, cy, cw, 96);
+    ctx.strokeStyle = have ? "rgba(255,210,122,0.8)" : "rgba(255,255,255,0.25)"; ctx.lineWidth = 2;
+    ctx.strokeRect(cx, cy, cw, 96);
+    if (have) drawAnimal(pt.kind, cx + 55, cy + 90, 70, 0, false, "front");
+    else drawPetSilhouette(pt.kind, cx + 55, cy + 90, 70);
+    ctx.textAlign = "left";
+    ctx.fillStyle = have ? "#ffe14d" : "#aaa"; ctx.font = "bold 19px sans-serif";
+    ctx.fillText(have ? pt.name : "???", cx + 105, cy + 28);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif";
+    ctx.fillText("효과: " + pt.ability(1) + " / 레벨", cx + 105, cy + 54);
+    ctx.fillStyle = "#ccc"; ctx.font = "13px sans-serif";
+    ctx.fillText("알에서 나올 확률 " + hatchChance(pt.kind) + "%" + (pt.max ? " · 최대 Lv." + pt.max : "") + (have ? "" : " · 아직 못 만났어요"), cx + 105, cy + 78);
+  });
+  const c = petCloseRect();
+  ctx.fillStyle = "#8f4a2f"; ctx.fillRect(c.x, c.y, c.w, c.h);
+  ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 3; ctx.strokeRect(c.x, c.y, c.w, c.h);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("닫기", W / 2, c.y + 29);
+  ctx.fillStyle = "#ddd"; ctx.font = "13px sans-serif";
+  ctx.fillText("Esc 닫기", W / 2, py + ph - 14);
 }
 function drawPetWindow() {
   if (!petWin) return;
@@ -1384,7 +1448,7 @@ function askRestart() {
 // 🗑 처음부터: 마을에서만, 지금까지 모은 걸 전부 지워요
 function askReset() {
   if (scene !== "lobby") return;
-  shop = null; hatch = null; petWin = false;
+  shop = null; hatch = null; petWin = false; dexWin = false;
   confirmBox = { sel: 1, kind: "reset" };
 }
 function resetAllProgress() {
@@ -1427,6 +1491,7 @@ function goToVillage() {
   shop = null;
   hatch = null;
   petWin = false;
+  dexWin = false;
   confirmBox = null;
   wasInHouse = false;
   wasInHatch = false;
@@ -1686,7 +1751,9 @@ document.addEventListener("keydown", (e) => {
   }
   if (e.key.startsWith("Arrow")) e.preventDefault(); // 방향키로 화면이 스크롤되지 않게
   // 나의 펫 창: P 키로 열고 닫기, Esc 닫기
-  if (scene === "lobby" && (e.key === "p" || e.key === "P") && !shop && !hatch) { petWin = !petWin; return; }
+  if (scene === "lobby" && (e.key === "p" || e.key === "P") && !shop && !hatch && !dexWin) { petWin = !petWin; return; }
+  if (scene === "lobby" && (e.key === "d" || e.key === "D") && !shop && !hatch && !petWin && dexWin) { dexWin = false; return; }
+  if (scene === "lobby" && dexWin) { if (e.key === "Escape" || e.key === "Enter") dexWin = false; return; }
   if (scene === "lobby" && petWin) { if (e.key === "Escape" || e.key === "Enter") petWin = false; return; }
   // 마을 부화소: ← → 로 고르고 Enter, Esc로 나가기
   if (scene === "lobby" && hatch) {
@@ -1861,7 +1928,9 @@ canvas.addEventListener("pointerdown", (e) => {
   if (scene === "lobby") {
     const inBox = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
     if (petWin) { if (inBox(petCloseRect())) petWin = false; return; }
+    if (dexWin) { if (inBox(petCloseRect())) dexWin = false; return; }
     if (!shop && !hatch && inBox(PET_BTN)) { petWin = true; return; }
+    if (!shop && !hatch && inBox(DEX_BTN)) { dexWin = true; return; }
     if (hatch) { // 부화소 버튼
       for (let i = 0; i < 2; i++) {
         const b = hatchButtonRect(i);
