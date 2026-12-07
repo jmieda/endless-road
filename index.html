@@ -2325,6 +2325,13 @@ function drawPlayerSprite(x, y, blink, dir, moving) {
     const dh = PLAYER_DRAW_H * (w.hMul || set.hMul || 1);
     const dw = dh * fw / fh;
     const top = y - PLAYER_DRAW_H * 0.55 + PLAYER_DRAW_H - dh; // 발 위치는 그대로 두고 위로만 커지게
+    // 🟣 발밑 그림자 (펫처럼 연보라색 동그라미)
+    const feetY = y - PLAYER_DRAW_H * 0.55 + PLAYER_DRAW_H;
+    ctx.globalAlpha = blink ? 0.15 : 0.45;
+    ctx.fillStyle = "#9b7bb0";
+    ctx.beginPath();
+    ctx.ellipse(x, feetY - 2, PLAYER_DRAW_H * 0.26, PLAYER_DRAW_H * 0.065, 0, 0, Math.PI * 2);
+    ctx.fill();
     ctx.globalAlpha = blink ? 0.3 : 1;
     ctx.imageSmoothingEnabled = false;
     // 그림 한 장에서 frame번째 칸만 잘라서 그려요. 머리 가운데가 x에 오도록 맞춰요
