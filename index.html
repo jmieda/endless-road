@@ -58,7 +58,6 @@
     background: rgba(192,86,58,0.9); color: #fff;
   }
   .top:active { background: #e0704f; }
-  #btnPreview { top: 16%; background: rgba(60,90,150,0.9); }
   #btnFull { left: auto; right: 1%; top: 19.5%; background: rgba(20,30,25,0.6); }
   /* 마우스로 하는 컴퓨터에서는 화살표 버튼이 필요 없어요 (키보드 사용) */
   @media (hover: hover) and (pointer: fine) {
@@ -87,7 +86,6 @@
   <button id="btnRestart" class="top">🏠 마을로 가기</button>
   <button id="btnReset" class="top">🗑 처음부터</button>
   <button id="btnFull" class="top">⛶ 전체화면</button>
-  <button id="btnPreview" class="top">👀 구경하기</button>
 </div>
 
 <script>
@@ -1848,21 +1846,6 @@ document.addEventListener("fullscreenchange", () => {
   btnFull.textContent = document.fullscreenElement ? "⛶ 작게" : "⛶ 전체화면";
 });
 
-// 👀 구경하기 버튼 (마을에서만): 누를 때마다 켜고 끄기
-const btnPreview = document.getElementById("btnPreview");
-btnPreview.addEventListener("click", () => {
-  previewMode = !previewMode;
-  btnPreview.textContent = previewMode ? "👀 구경 끄기" : "👀 구경하기";
-  if (previewMode) { // 펫들을 캐릭터 근처에 모아요
-    lobbyPets.forEach((q, i) => {
-      if ((wallet[PET_LEVEL_KEY[q.kind]] || 0) > 0) return;
-      q.x = lobbyPlayer.x - 180 + (i % 4) * 120; q.y = lobbyPlayer.y - 60 + Math.floor(i / 4) * 110; q.wait = 30 + i * 20;
-    });
-  }
-  addText(previewMode ? "구경 모드! (저장·능력은 그대로예요)" : "구경 모드 끝", W / 2, H / 2 - 60, "#ffe14d", 20);
-  btnPreview.blur();
-});
-
 // 🗑 처음부터 버튼 (마을에서만 보여요)
 const btnReset = document.getElementById("btnReset");
 let resetPressed = false;
@@ -2744,7 +2727,6 @@ function loop(now) {
   // 다시 시작 버튼은 포탈 들어가서 게임할 때만 (마을, 게임오버 땐 숨김)
   btnRestart.style.display = scene === "game" && phase !== "gameover" ? "" : "none";
   btnReset.style.display = scene === "lobby" ? "" : "none";
-  btnPreview.style.display = scene === "lobby" ? "" : "none";
   requestAnimationFrame(loop);
 }
 
