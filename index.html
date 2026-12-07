@@ -557,7 +557,7 @@ function drawShopHouse() {
 }
 
 // 📷 마을 카메라: 마을을 크게 확대해서 보여주고, 캐릭터를 따라 움직여요
-const LOBBY_ZOOM = 1.5; // 클수록 마을이 크게 보여요 (1 = 마을 전체가 한 화면)
+const LOBBY_ZOOM = 1.75; // 클수록 마을이 크게 보여요 (1 = 마을 전체가 한 화면)
 function drawLobby() {
   const vw = SW / LOBBY_ZOOM, vh = H / LOBBY_ZOOM; // 화면에 보이는 마을 크기
   const camL = Math.max(0, Math.min(WORLD_W - vw, lobbyPlayer.x - vw / 2));
