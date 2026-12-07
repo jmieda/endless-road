@@ -207,6 +207,8 @@ const ACCESSORIES = [
     // 머리 칸 용품은 "그 용품을 쓴 머리"로 캐릭터 그림을 통째로 바꿔요 (hMul: 머리띠 리본만큼 그림이 위로 커요)
     look: "ribbon",
     fit: { front: { w: 0.98, h: 1.2, dx: 0, dy: -0.36 }, right: { w: 0.3, h: 1.05, dx: -0.04, dy: -0.32 }, back: { w: 0.98, h: 1.15, dx: 0, dy: -0.3 } } },
+  { id: "catear", slot: "head", icon: "🐱", name: "고양이 귀 머리띠", price: 500, look: "catear",
+    imgs: { front: loadImg("acc_catear_front.png") } }, // 상점 미리보기
   { id: "pinkshirt", slot: "body", icon: "👕", name: "연핑크 티셔츠", price: 500, look: "pink",
     imgs: { front: loadImg("acc_pinkshirt_front.png") } }, // 상점 미리보기
   { id: "skyshirt", slot: "body", icon: "👕", name: "하늘색 티셔츠", price: 500, look: "sky",
@@ -217,6 +219,7 @@ const ACCESSORIES = [
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
 const ONE_H = { front: 1, right: 1, back: 1 };
+const CATEAR_H = { front: 1.025, right: 1.0042, back: 1.0083 }; // 고양이 귀만큼 그림이 위로 커요
 const LOOK_SETS = {
   "ribbon":      headWalk("ribbon", RIBBON_H),
   "pink":        headWalk("pink", ONE_H),
@@ -225,6 +228,10 @@ const LOOK_SETS = {
   "ribbon+sky":   headWalk("ribbonsky", RIBBON_H),
   "black":        headWalk("black", ONE_H),
   "ribbon+black": headWalk("ribbonblack", RIBBON_H),
+  "catear":       headWalk("catear", CATEAR_H),
+  "catear+pink":  headWalk("catearpink", CATEAR_H),
+  "catear+sky":   headWalk("catearsky", CATEAR_H),
+  "catear+black": headWalk("catearblack", CATEAR_H),
 };
 function currentLookSet() {
   const key = ["head", "body"].map((slot) => {
