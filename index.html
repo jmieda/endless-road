@@ -1118,7 +1118,7 @@ function drawHatchWindow() {
   ctx.font = "bold 16px sans-serif";
   ctx.fillText(hatch.result || hatch.msg || (hatch.anim > 0 ? "두근두근…" : "알 1개 + " + HATCH_PRICE + "원으로 부화시켜요"), W / 2, py + 300);
   ctx.fillStyle = "#ddd"; ctx.font = "13px sans-serif";
-  ctx.fillText("💰 · 🐰 · 🦊 · 🐢 · 🦏 각 14%  🐦 10%  🐱 8%  🐲 7%  🤍 5%", W / 2, py + 328);
+  ctx.fillText("💰 6%  🐰 · 🦊 · 🐢 · 🦏 각 16%  🐦 10%  🐱 8%  🐲 7%  🤍 5%", W / 2, py + 328);
   ctx.fillText("같은 펫이 또 나오면 강화돼요!", W / 2, py + 348);
   // 버튼
   const labels = ["🥚 부화하기 (" + HATCH_PRICE + "원)", "🚪 나가기"];
@@ -1219,11 +1219,11 @@ function startMaxHp() { return 100 + wallet.rhinoLevel * RHINO_HP_PER_LV; }
 const FERRET_MAX = 5;         // 🤍 흰족제비는 최대 5레벨 (레벨마다 추격 파이어볼 +1, 아주 희귀해요)
 const BIRD_SPEED_PER_LV = 0.1; // 🐦 파랑새 레벨마다 공격속도(파이어볼 날아가는 속도) +10%
 const HATCH_TABLE = [ // 합계 100
-  { kind: "money",  chance: 14 }, // 펫 대신 100원
-  { kind: "rabbit", chance: 14 },
-  { kind: "fox",    chance: 14 },
-  { kind: "turtle", chance: 14 },
-  { kind: "rhino",  chance: 14 },
+  { kind: "money",  chance: 6 },  // 펫 대신 100원 (가끔만)
+  { kind: "rabbit", chance: 16 },
+  { kind: "fox",    chance: 16 },
+  { kind: "turtle", chance: 16 },
+  { kind: "rhino",  chance: 16 },
   { kind: "bird",   chance: 10 },
   { kind: "cat",    chance: 8 },  // 희귀
   { kind: "dragon", chance: 7 },  // 희귀 (최대 레벨이면 대신 돈)
