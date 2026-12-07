@@ -200,14 +200,31 @@ WALK.right.img.src = "player_walk_side_pad.png";
 //   그림은 방향마다 1장 (앞, 오른쪽 옆, 뒤). 머리 위치(HEAD_ANCHOR)에 맞춰 얹어요
 //   fit: w = 머리 너비의 몇 배, dx = 옆으로 (머리 너비 기준), dy = 위아래 (머리 높이 기준, 머리 맨 위 = 0)
 //        h = 머리 높이의 몇 배 (없으면 그림 비율 그대로), show = 그림의 위쪽 몇 %만 보여줄지 (1 = 전부)
-const ACC_SLOTS = { head: "🎀 머리", face: "👓 얼굴", back: "🎒 등" };
+const ACC_SLOTS = { head: "🎀 머리", body: "👕 옷", face: "👓 얼굴", back: "🎒 등" };
 const ACCESSORIES = [
   { id: "ribbon", slot: "head", icon: "🎀", name: "리본 머리띠", price: 500,
     imgs: { front: loadImg("acc_ribbon_front.png"), right: loadImg("acc_ribbon_side.png"), back: loadImg("acc_ribbon_back.png") }, // 상점 미리보기
     // 머리 칸 용품은 "그 용품을 쓴 머리"로 캐릭터 그림을 통째로 바꿔요 (hMul: 머리띠 리본만큼 그림이 위로 커요)
-    walk: headWalk("ribbon", { front: 1.0458, right: 1.0333, back: 1.05 }),
+    look: "ribbon",
     fit: { front: { w: 0.98, h: 1.2, dx: 0, dy: -0.36 }, right: { w: 0.3, h: 1.05, dx: -0.04, dy: -0.32 }, back: { w: 0.98, h: 1.15, dx: 0, dy: -0.3 } } },
+  { id: "pinkshirt", slot: "body", icon: "👕", name: "연핑크 티셔츠", price: 500, look: "pink",
+    imgs: { front: loadImg("acc_pinkshirt_front.png") } }, // 상점 미리보기
 ];
+// 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
+const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
+const ONE_H = { front: 1, right: 1, back: 1 };
+const LOOK_SETS = {
+  "ribbon":      headWalk("ribbon", RIBBON_H),
+  "pink":        headWalk("pink", ONE_H),
+  "ribbon+pink": headWalk("ribbonpink", RIBBON_H),
+};
+function currentLookSet() {
+  const key = ["head", "body"].map((slot) => {
+    const a = ACCESSORIES.find((q) => q.id === accWorn(slot)); return a && a.look ? a.look : "";
+  }).filter((k) => k).join("+");
+  const set = key && LOOK_SETS[key];
+  return set && set.front.img.complete && set.front.img.naturalWidth ? set : null;
+}
 // 머리 칸 용품용 걷기 그림 묶음 (player_<이름>_front/side/back.png)
 function headWalk(name, hMul) {
   const set = {
@@ -232,7 +249,7 @@ function drawAccessories(dir, cellX, cellTop, dw, dh) {
   const headCx = cellX + a.cx * dw, headTop = cellTop + a.top * dh, headW = a.w * dw, headH = a.h * dh;
   for (const slot of Object.keys(ACC_SLOTS)) {
     const acc = ACCESSORIES.find((q) => q.id === accWorn(slot));
-    if (!acc || acc.walk) continue; // 머리 그림째 바뀌는 용품은 겹쳐 그리지 않아요
+    if (!acc || acc.look || !acc.fit) continue; // 캐릭터 그림째 바뀌는 용품은 겹쳐 그리지 않아요
     const img = acc.imgs[view], f = acc.fit[view];
     if (!img || !img.complete || !img.naturalWidth || !f) continue;
     const show = f.show || 1;
@@ -655,7 +672,7 @@ function drawLobby() {
       ctx.font = "bold 13px sans-serif";
       let label, color;
       if (selling) { label = it.owned() > 0 ? "팔기 +" + it.price + "원" : "없음"; color = it.owned() > 0 ? "#8dff9a" : "#aaa"; }
-      else if (it.owned() > 0 && (it.accId || it.cosmetic)) { label = wearing ? "누르면 벗기" : "누르면 쓰기"; color = "#8dd7ff"; }
+      else if (it.owned() > 0 && (it.accId || it.cosmetic)) { label = wearing ? "누르면 벗기" : (it.value.includes("옷") ? "누르면 입기" : "누르면 쓰기"); color = "#8dd7ff"; }
       else { label = it.price + "원"; color = wallet.money >= it.price ? "#ffe14d" : "#ddd"; }
       ctx.fillStyle = color;
       ctx.fillText(label, px, c.y + 142);
@@ -1303,8 +1320,9 @@ function shopAction(i) {
   if (item.accId && item.owned() > 0) {
     const acc = ACCESSORIES.find((q) => q.id === item.accId);
     wallet.accWear = wallet.accWear || {};
+    const wearWord = acc.slot === "body" ? "입었어요" : "썼어요";
     if (accWorn(acc.slot) === acc.id) { delete wallet.accWear[acc.slot]; shop.msg = acc.name + "를 벗었어요"; }
-    else { wallet.accWear[acc.slot] = acc.id; shop.msg = acc.icon + " " + acc.name + "를 썼어요!"; }
+    else { wallet.accWear[acc.slot] = acc.id; shop.msg = acc.icon + " " + acc.name + "를 " + wearWord + "!"; }
     saveWallet();
     return;
   }
@@ -1320,7 +1338,7 @@ function shopAction(i) {
     wallet.money -= item.price;
     item.buy();
     saveWallet();
-    shop.msg = item.cosmetic || item.accId ? item.icon + " " + item.name + " 구매! 바로 썼어요" : "구매 완료! 이제 " + item.now();
+    shop.msg = item.cosmetic || item.accId ? item.icon + " " + item.name + " 구매! 바로 " + (item.value.includes("옷") ? "입었어요" : "썼어요") : "구매 완료! 이제 " + item.now();
   } else {
     shop.msg = "돈이 " + (item.price - wallet.money) + "원 부족해요";
   }
@@ -2228,8 +2246,8 @@ function drawGate() {
 function drawPlayerSprite(x, y, blink, dir, moving) {
   // (곰돌이 머리띠 그림은 예전 캐릭터 그림이라, 새 캐릭터용 머리띠 그림이 올 때까지 쉬어요)
   let set = BEAR_READY && wallet.costume === "bear" && WALK_BEAR.front.img.complete ? WALK_BEAR : WALK;
-  const headAcc = ACCESSORIES.find((q) => q.id === accWorn("head"));
-  if (headAcc && headAcc.walk && headAcc.walk.front.img.complete && headAcc.walk.front.img.naturalWidth) set = headAcc.walk; // 🎀 머리띠 쓴 머리로
+  const look = currentLookSet();
+  if (look) set = look; // 🎀👕 쓰고 입은 모습으로
   const w = set[dir || "back"];
   const img = w.img;
   if (img.complete && img.naturalWidth) {
