@@ -367,7 +367,7 @@ const IMG = {
   enemyFlash: loadImg("enemy_flash.png"), // 맞았을 때 하얀 별
   enemyGreen: loadImg("enemy_green.png"),            // 초록 별 (8라운드부터, 추격탄을 쏴요)
   enemyGreenFlash: loadImg("enemy_green_flash.png"),
-  greenShot: loadImg("green_shot.png"),              // 초록 별의 추격탄 (작은 별)
+  greenShot: loadImg("yellow_shot.png"),             // 초록 별의 총알 (잘 보이게 노란 별)
   // 보스는 2종류가 라운드마다 번갈아 나와요: 홀수 라운드 = 파란 별, 짝수 라운드 = 보라 별
   bosses: [loadImg("boss1.png"), loadImg("boss2.png")],
   bossFlashes: [loadImg("boss1_flash.png"), loadImg("boss2_flash.png")], // 맞았을 때
@@ -2826,17 +2826,18 @@ function svNeedXp(lv) { return 4 + (lv - 1) * 3; }
 
 // 🗡️ 무기 (evo = 진화 이름, pair = 진화에 필요한 짝꿍 능력)
 const SV_WEAPONS = {
-  fire:   { icon: "🔥", name: "파이어볼",   desc: "가까운 적에게 발사 · 레벨마다 +1발", pair: "might", evo: "🌋 메테오",  evoDesc: "큰 불덩이가 터지며 주변까지 피해" },
-  homing: { icon: "🎯", name: "추격 표창",  desc: "적을 따라가서 맞혀요 · 레벨마다 +1개", pair: "wind",  evo: "🌪️ 폭풍 표창", evoDesc: "적을 꿰뚫고 계속 날아가요" },
+  fire:   { icon: "🔥", name: "파이어볼",   desc: "가까운 적에게 뿅뿅 연속 발사 · 레벨마다 +1발", pair: "might", evo: "🌋 메테오",  evoDesc: "큰 불덩이가 터지며 주변까지 피해" },
+  laser:  { icon: "🗡️", name: "레이저 소드", desc: "바라보는 쪽을 쓱 훑어요 (관통) · 레벨마다 길고 넓게", pair: "wind",  evo: "🌪️ 회오리 소드", evoDesc: "한 바퀴 빙글 돌며 주변을 모두 베어요" },
+  spear:  { icon: "🔱", name: "빛의 창",    desc: "아무 적에게 꿰뚫는 창 · 레벨마다 +1개", pair: "boots", evo: "🌠 별똥별 창", evoDesc: "더 크고 많은 창이 쉴 새 없이 날아가요" },
   orbit:  { icon: "🌀", name: "회전 별",    desc: "내 주위를 돌며 닿는 적 공격 · 레벨마다 +1개", pair: "haste", evo: "🌟 은하수", evoDesc: "별 8개가 더 빠르게 돌아요" },
   bolt:   { icon: "⚡", name: "번개",       desc: "가끔 아무 적에게 번개 · 레벨마다 +1번", pair: "magnet", evo: "⛈️ 천둥구름", evoDesc: "번개가 쉬지 않고 떨어져요" },
-  aura:   { icon: "💥", name: "폭발 오라",  desc: "내 주변 원 안의 적에게 계속 피해 · 레벨마다 넓게", pair: "vigor", evo: "🔆 태양", evoDesc: "아주 넓은 오라 + 체력 회복" },
+  aura:   { icon: "🔮", name: "신비한 오라", desc: "주변 적에게 피해 + 느리게 · 레벨마다 넓게", pair: "vigor", evo: "🌌 우주 오라", evoDesc: "아주 넓은 오라 + 더 느리게 + 체력 회복" },
 };
 // ✨ 능력 (모든 무기를 강하게)
 const SV_PASSIVES = {
   might:  { icon: "💪", name: "힘",     desc: "모든 무기 공격력 +10%" },
   haste:  { icon: "⏱️", name: "손놀림", desc: "모든 무기 쿨타임 -8%" },
-  wind:   { icon: "💨", name: "바람",   desc: "투사체 속도 +10% · 회전 별도 빨라져요" },
+  wind:   { icon: "💨", name: "바람",   desc: "투사체 속도 +10% · 회전 별, 레이저도 빨라져요" },
   vigor:  { icon: "❤️", name: "체력",   desc: "최대 체력 +20" },
   boots:  { icon: "👟", name: "신발",   desc: "이동속도 +8%" },
   magnet: { icon: "🧲", name: "자석",   desc: "구슬 끌어당기기 +30%" },
@@ -2856,17 +2857,18 @@ function startSurvive() {
   resetGame(); // 내 능력치(공격력, 펫 보너스 등)는 숲길 모드와 똑같이 준비
   S = {
     phase: "countdown", count: 180,
-    px: 0, py: 0, dir: "front", moving: false,
+    px: 0, py: 0, dir: "front", moving: false, fx: 0, fy: 1, // fx, fy: 바라보는 방향
     enemies: [], bullets: [], shots: [], texts: [], gems: [], bolts: [],
     time: 0, kills: 0, spawnTimer: 30, hurt: 0,
     level: 1, xp: 0, cards: null, cardSel: 0, pendingLevels: 0,
     boss: null, bossCount: 0, bossWarn: 0,
     weapons: { fire: 1 }, passives: {}, evolved: {},
-    timers: { fire: 0, homing: 0, bolt: 0, aura: 0 }, orbitAngle: 0,
+    timers: { fire: 0, laser: 0, spear: 0, bolt: 0, aura: 0 }, orbitAngle: 0,
+    fireQueue: 0, fireGap: 0, laser: null,
     best: Number(storageGet(SURVIVE_BEST_KEY) || 0),
   };
-  // 🤍 흰족제비가 있으면 추격 표창을 들고 시작해요
-  if (wallet.ferretLevel > 0) S.weapons.homing = Math.min(SV.maxLv, wallet.ferretLevel);
+  // 🤍 흰족제비가 있으면 레이저 소드를 들고 시작해요
+  if (wallet.ferretLevel > 0) S.weapons.laser = Math.min(SV.maxLv, wallet.ferretLevel);
 }
 function svText(text, x, y, color, size) { S.texts.push({ text, x, y, color, size: size || 16, life: 50 }); }
 function svTargets() { return S.boss ? S.enemies.concat([S.boss]) : S.enemies; }
@@ -2978,7 +2980,7 @@ function svSpawnBoss() {
   const a = Math.random() * Math.PI * 2, dist = Math.hypot(SW, H) / 2 + 80;
   const hp = Math.round(SV.bossHp * Math.pow(1.6, n - 1));
   S.boss = { x: S.px + Math.cos(a) * dist, y: S.py + Math.sin(a) * dist, r: 62, hp, maxHp: hp, flash: 0, orbitHit: 0,
-    kind: (n - 1) % 2, speed: 1.05 + 0.08 * n, fireTimer: 120, n };
+    kind: (n - 1) % 2, speed: 1.05 + 0.08 * n, fireTimer: 120, n, pat: 0, spiral: 0, spinA: 0, dash: null };
   S.bossWarn = 150;
 }
 function svKillBoss() {
@@ -3028,39 +3030,83 @@ function svOrbitInfo() {
   return { n: evo ? 8 : svW("orbit"), r: evo ? 115 : 90, speed: (evo ? 0.085 : 0.055) * fast, cd: evo ? 10 : 20 };
 }
 function svAuraRadius() { return svEvolved("aura") ? 180 : 60 + 14 * svW("aura"); }
+function svAuraSlow() { return svEvolved("aura") ? 0.45 : 0.65; } // 오라 안 적의 속도 (0.65 = 35% 느려짐)
+// 🗡️ 레이저 소드: 길이, 훑는 각도, 쉬는 시간
+function svLaserInfo() {
+  const lv = svW("laser"), evo = svEvolved("laser");
+  return { len: evo ? 270 : 160 + 22 * lv, arc: evo ? Math.PI * 2 : (90 + 15 * lv) * Math.PI / 180,
+    dur: Math.max(8, Math.round((evo ? 26 : 16) / Math.min(2, svProj()))), cd: evo ? 55 : 95 - 6 * lv, dmg: evo ? 1.6 : 1.2 };
+}
+function svAngleDiff(a) { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; } // 0 ~ 한 바퀴로 맞춰요
 
 // ---------- 무기 쏘기 ----------
 function svFireWeapons() {
   const T = S.timers;
   const nearBoss = S.boss && Math.hypot(S.boss.x - S.px, S.boss.y - S.py) < SV.range * 0.8;
   const target = nearBoss ? S.boss : svNearest(SV.range); // 보스가 가까우면 보스를 먼저 노려요
-  // 🔥 파이어볼 / 🌋 메테오
+  // 🔥 파이어볼 / 🌋 메테오: 가까운 적에게 뿅! 뿅! 한 줄로 이어서 쏴요
   if (svW("fire") > 0) {
-    T.fire--;
-    if (T.fire <= 0 && target) {
-      const evo = svEvolved("fire");
-      const n = svW("fire") + (player.shots - 1); // 🐲 아기드래곤 보너스 포함
-      const base = Math.atan2(target.y - S.py, target.x - S.px), spread = 0.13;
-      for (let i = 0; i < n; i++) {
-        const a = base + (i - (n - 1) / 2) * spread, sp = BULLET_SPEED * svProj();
-        S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: evo ? 13 : 6,
-          damage: svDmg(evo ? 1.4 : 1), life: 80, explode: evo ? 75 : 0 });
+    if (S.fireQueue > 0) {
+      S.fireGap--;
+      if (S.fireGap <= 0) {
+        if (target) {
+          const evo = svEvolved("fire");
+          const a = Math.atan2(target.y - S.py, target.x - S.px), sp = BULLET_SPEED * svProj();
+          S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: evo ? 13 : 6,
+            damage: svDmg(evo ? 1.4 : 1), life: 80, explode: evo ? 75 : 0 });
+          S.fireQueue--; S.fireGap = 6;
+        } else S.fireQueue = 0; // 쏠 적이 없으면 그만
       }
-      T.fire = svCd(player.fireDelay);
+    } else {
+      S.timers.fire--;
+      if (S.timers.fire <= 0 && target) {
+        S.fireQueue = svW("fire") + (player.shots - 1); // 🐲 아기드래곤 보너스 포함
+        S.fireGap = 0;
+        S.timers.fire = svCd(player.fireDelay);
+      }
     }
   }
-  // 🎯 추격 표창 / 🌪️ 폭풍 표창
-  if (svW("homing") > 0) {
-    T.homing--;
-    if (T.homing <= 0 && target) {
-      const evo = svEvolved("homing");
-      const n = svW("homing") + (evo ? 2 : 0);
-      for (let i = 0; i < n; i++) {
-        const a = Math.random() * Math.PI * 2, sp = HOMING_SPEED * svProj();
-        S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: evo ? 10 : 7, homing: true, spin: 0,
-          damage: svDmg(HOMING_POWER), life: evo ? 240 : 150, pierce: evo, hitIds: evo ? new Set() : null });
+  // 🗡️ 레이저 소드 / 🌪️ 회오리 소드: 바라보는 쪽을 부채꼴로 쓱! (적을 꿰뚫어요)
+  if (svW("laser") > 0) {
+    const L = svLaserInfo();
+    if (!S.laser) {
+      T.laser--;
+      if (T.laser <= 0) {
+        const face = Math.atan2(S.fy, S.fx);
+        S.laser = { start: L.arc >= Math.PI * 2 ? face : face - L.arc / 2, arc: L.arc, len: L.len, t: 0, dur: L.dur,
+          hit: new Set(), dmg: svDmg(L.dmg), evo: svEvolved("laser") };
+        T.laser = svCd(L.cd);
       }
-      T.homing = svCd(HOMING_DELAY);
+    }
+    if (S.laser) {
+      const Z = S.laser;
+      Z.t++;
+      const swept = Z.arc * Math.min(1, Z.t / Z.dur);
+      for (const e of svTargets()) {
+        if (e.hp <= 0 || Z.hit.has(e)) continue;
+        const ex = e.x - S.px, ey = e.y - (S.py + 10), d = Math.hypot(ex, ey);
+        if (d > Z.len + e.r) continue;
+        const slack = d > 1 ? Math.min(0.6, e.r / d) : Math.PI; // 몸이 크면 조금 일찍 닿아요
+        const rel = svAngleDiff(Math.atan2(ey, ex) - Z.start + slack);
+        if (rel <= swept + slack) { Z.hit.add(e); svHit(e, Z.dmg); }
+      }
+      if (Z.t >= Z.dur + 6) S.laser = null; // 잠깐 남아 있다가 사라져요
+    }
+  }
+  // 🔱 빛의 창 / 🌠 별똥별 창: 화면 안 아무 적에게 꿰뚫는 창
+  if (svW("spear") > 0) {
+    T.spear--;
+    if (T.spear <= 0) {
+      const evo = svEvolved("spear");
+      const onScreen = svTargets().filter((e) => e.hp > 0 && Math.abs(e.x - S.px) < SW / 2 && Math.abs(e.y - S.py) < H / 2);
+      const n = svW("spear") + (evo ? 3 : 0);
+      for (let i = 0; i < n && onScreen.length; i++) {
+        const e = onScreen[Math.floor(Math.random() * onScreen.length)];
+        const a = Math.atan2(e.y - S.py, e.x - S.px), sp = 10 * svProj();
+        S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: evo ? 12 : 9, spear: true, big: evo,
+          damage: svDmg(evo ? 1.5 : 1.1), life: 110, pierce: true, hitIds: new Set() });
+      }
+      T.spear = svCd(evo ? 45 : 80);
     }
   }
   // ⚡ 번개 / ⛈️ 천둥구름: 화면 안의 아무 적에게
@@ -3078,13 +3124,13 @@ function svFireWeapons() {
       T.bolt = svCd(evo ? 30 : 100);
     }
   }
-  // 💥 폭발 오라 / 🔆 태양
+  // 🔮 신비한 오라 / 🌌 우주 오라 (안에 들어온 적은 느려져요)
   if (svW("aura") > 0) {
     T.aura--;
     if (T.aura <= 0) {
       const evo = svEvolved("aura");
       svSplash(S.px, S.py + 10, svAuraRadius(), svDmg(evo ? 0.5 : 0.35));
-      if (evo) player.hp = Math.min(player.maxHp, player.hp + 1); // 태양: 조금씩 회복
+      if (evo) player.hp = Math.min(player.maxHp, player.hp + 1); // 우주 오라: 조금씩 회복
       T.aura = svCd(evo ? 20 : 30);
     }
   }
@@ -3128,6 +3174,7 @@ function updateSurvive() {
   if (dx || dy) {
     const len = Math.hypot(dx, dy), sp = SV.moveSpeed * (1 + 0.08 * svP("boots")) * power;
     S.px += dx / len * sp; S.py += dy / len * sp;
+    S.fx = dx / len; S.fy = dy / len; // 🗡️ 레이저 소드가 이쪽을 훑어요
     S.dir = dx !== 0 && Math.abs(dx) >= Math.abs(dy) * 0.8 ? (dx > 0 ? "right" : "left") : dy < 0 ? "back" : "front";
   }
   S.moving = !!(dx || dy);
@@ -3163,7 +3210,7 @@ function updateSurvive() {
     for (const e of svTargets()) {
       if (b.life <= 0) break;
       if (e.hp <= 0 || !touching(b.x, b.y, b.r, e.x, e.y, e.r)) continue;
-      if (b.pierce) { // 🌪️ 꿰뚫는 표창: 같은 적은 한 번만
+      if (b.pierce) { // 🔱 꿰뚫는 창: 같은 적은 한 번만
         if (b.hitIds.has(e)) continue;
         b.hitIds.add(e); svHit(e, b.damage);
         continue;
@@ -3181,11 +3228,14 @@ function updateSurvive() {
   S.bolts = S.bolts.filter((z) => z.life > 0);
   // --- 적 움직이기 ---
   const m = svMinutes();
+  const auraR = svW("aura") > 0 ? svAuraRadius() : 0, auraSlow = svAuraSlow();
   for (const e of S.enemies) {
     if (e.flash > 0) e.flash--;
     const ex = S.px - e.x, ey = S.py - e.y, d = Math.hypot(ex, ey) || 1;
     const keep = e.green ? 260 : 0; // 초록 별은 조금 떨어져서 총을 쏴요
-    if (d > keep) { e.x += ex / d * e.speed; e.y += ey / d * e.speed; }
+    e.slow = auraR > 0 && Math.hypot(e.x - S.px, e.y - S.py - 10) < auraR + e.r; // 🔮 오라 안이면 느릿느릿
+    const spd = e.speed * (e.slow ? auraSlow : 1);
+    if (d > keep) { e.x += ex / d * spd; e.y += ey / d * spd; }
     if (e.green) {
       e.fireTimer--;
       if (e.fireTimer <= 0 && d < 650) {
@@ -3229,25 +3279,9 @@ function updateSurvive() {
     if (touching(b.x, b.y, b.r, S.px, S.py + 10, 18)) { svHurt(b.damage); b.life = 0; }
   }
   S.shots = S.shots.filter((b) => b.life > 0);
-  // --- 👑 보스: 천천히 따라오면서 2초마다 번개 3발 ---
+  // --- 👑 보스: 뒤에 나오는 보스일수록 공격이 다양하고 어려워져요 ---
   const B = S.boss;
-  if (B) {
-    if (B.flash > 0) B.flash--;
-    if (Math.hypot(S.px - B.x, S.py - B.y) > 1300) { const a = Math.random() * Math.PI * 2; B.x = S.px + Math.cos(a) * 800; B.y = S.py + Math.sin(a) * 800; }
-    const bx = S.px - B.x, by = S.py - B.y, bd = Math.hypot(bx, by) || 1;
-    B.x += bx / bd * B.speed; B.y += by / bd * B.speed;
-    B.fireTimer--;
-    if (B.fireTimer <= 0) {
-      const a0 = Math.atan2(by, bx);
-      for (let k = -1; k <= 1; k++) {
-        const a = a0 + k * 0.25;
-        S.shots.push({ x: B.x, y: B.y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, r: 9, spin: 0, life: 300, bolt: true,
-          damage: Math.round(15 + 8 * B.n) });
-      }
-      B.fireTimer = Math.max(70, 130 - 10 * B.n);
-    }
-    if (touching(B.x, B.y, B.r * 0.8, S.px, S.py + 10, 20)) svHurt(25 + 10 * B.n);
-  }
+  if (B) svUpdateBoss(B, auraR, auraSlow);
   // --- 💎 경험치 구슬: 가까이 가면 끌려와요 ---
   const mag = SV.magnet * (1 + 0.3 * svP("magnet"));
   for (const g of S.gems) {
@@ -3259,6 +3293,65 @@ function updateSurvive() {
   S.gems = S.gems.filter((g) => !g.got);
 }
 
+// 👑 보스 공격 패턴
+//  1번째 보스: 조준 3발
+//  2번째 보스: 조준 5발 + 가끔 동그랗게 퍼지는 탄
+//  3번째 보스: 조준 5발 ↔ 둥근 탄을 번갈아
+//  4번째 보스: + 빙글빙글 회오리 탄 + 돌진!
+//  5번째 이후: 조준 7발, 회오리 두 줄, 더 빠르고 자주
+function svBossPatterns(n) {
+  if (n <= 1) return ["aim"];
+  if (n === 2) return ["aim", "aim", "ring"];
+  if (n === 3) return ["aim", "ring"];
+  if (n === 4) return ["aim", "ring", "spiral", "dash"];
+  return ["aim", "spiral", "ring", "dash", "aim", "ring"];
+}
+function svBossShot(B, a, sp) {
+  S.shots.push({ x: B.x, y: B.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 9, spin: 0, life: 320, bolt: true,
+    damage: Math.round(15 + 8 * B.n) });
+}
+function svUpdateBoss(B, auraR, auraSlow) {
+  if (B.flash > 0) B.flash--;
+  if (Math.hypot(S.px - B.x, S.py - B.y) > 1300) { const a = Math.random() * Math.PI * 2; B.x = S.px + Math.cos(a) * 800; B.y = S.py + Math.sin(a) * 800; B.dash = null; }
+  const bx = S.px - B.x, by = S.py - B.y, bd = Math.hypot(bx, by) || 1;
+  const slow = auraR > 0 && bd < auraR + B.r ? 0.5 + auraSlow / 2 : 1; // 보스는 오라에 조금만 느려져요
+  const n = B.n, sp = Math.min(6, 4 + 0.35 * (n - 1)); // 총알 속도
+  // 💨 돌진: 잠깐 부르르 떨며 방향을 정하고 → 그쪽으로 휙!
+  if (B.dash) {
+    const D = B.dash;
+    D.t++;
+    if (D.t > D.wait) { B.x += Math.cos(D.a) * D.speed; B.y += Math.sin(D.a) * D.speed; }
+    if (D.t > D.wait + D.go) B.dash = null;
+  } else B.x += bx / bd * B.speed * slow, B.y += by / bd * B.speed * slow;
+  // 🌀 회오리 탄 (쏘는 중)
+  if (B.spiral > 0) {
+    B.spiral--;
+    if (B.spiral % 4 === 0) {
+      B.spinA += 0.42;
+      const arms = n >= 5 ? 2 : 1;
+      for (let k = 0; k < arms; k++) svBossShot(B, B.spinA + k * Math.PI, sp * 0.8);
+    }
+  }
+  B.fireTimer--;
+  if (B.fireTimer <= 0 && !B.dash && !(B.spiral > 0)) {
+    const pats = svBossPatterns(n), pat = pats[B.pat % pats.length];
+    B.pat++;
+    const a0 = Math.atan2(by, bx);
+    if (pat === "aim") { // 나를 노리고 부채꼴로
+      const k = n <= 1 ? 1 : n <= 4 ? 2 : 3; // 3발 / 5발 / 7발
+      for (let i = -k; i <= k; i++) svBossShot(B, a0 + i * 0.22, sp);
+    } else if (pat === "ring") { // 사방으로 동그랗게
+      const cnt = Math.min(24, 10 + 2 * n), off = Math.random() * Math.PI;
+      for (let i = 0; i < cnt; i++) svBossShot(B, off + i * Math.PI * 2 / cnt, sp * 0.75);
+    } else if (pat === "spiral") {
+      B.spiral = 72; B.spinA = a0;
+    } else if (pat === "dash") {
+      B.dash = { a: a0, t: 0, wait: 50, go: 28, speed: 10 + n };
+    }
+    B.fireTimer = Math.max(55, 130 - 10 * n);
+  }
+  if (touching(B.x, B.y, B.r * 0.8, S.px, S.py + 10, 20)) svHurt(25 + 10 * B.n);
+}
 // 작은 별 모양 (회전 별 무기)
 function svStarPath(x, y, r) {
   ctx.beginPath();
@@ -3278,14 +3371,15 @@ function drawSurvive() {
     ctx.imageSmoothingEnabled = true;
     for (let y = oy; y < H; y += th) for (let x = ox; x < SW; x += tw) ctx.drawImage(fieldTile, x, y);
   } else { ctx.fillStyle = "#8fd14f"; ctx.fillRect(0, 0, SW, H); }
-  // 💥 오라 (바닥에)
+  // 🔮 오라 (바닥에)
   if (svW("aura") > 0) {
     const evo = svEvolved("aura"), r = svAuraRadius(), pulse = 0.5 + 0.5 * Math.sin(S.time * 0.1);
     const g = ctx.createRadialGradient(SW / 2, H / 2 + 10, r * 0.3, SW / 2, H / 2 + 10, r);
-    g.addColorStop(0, evo ? "rgba(255,230,120,0.05)" : "rgba(255,120,60,0.03)");
-    g.addColorStop(1, evo ? "rgba(255,210,60," + (0.3 + 0.15 * pulse) + ")" : "rgba(255,90,40," + (0.22 + 0.12 * pulse) + ")");
+    g.addColorStop(0, evo ? "rgba(120,200,255,0.12)" : "rgba(170,110,255,0.1)");
+    g.addColorStop(1, evo ? "rgba(70,130,255," + (0.42 + 0.15 * pulse) + ")" : "rgba(140,60,240," + (0.36 + 0.12 * pulse) + ")");
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(SW / 2, H / 2 + 10, r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = evo ? "rgba(140,200,255,0.7)" : "rgba(200,150,255,0.7)"; ctx.lineWidth = 2; ctx.stroke();
   }
   // 💎 경험치 구슬
   for (const g of S.gems) {
@@ -3308,6 +3402,10 @@ function drawSurvive() {
     ctx.globalAlpha = 1;
     const img = e.green ? (e.flash > 0 ? IMG.enemyGreenFlash : IMG.enemyGreen) : (e.flash > 0 ? IMG.enemyFlash : IMG.enemy);
     drawSprite(img, x, y, e.r * 2.4);
+    if (e.slow) { // 🔮 느려진 적: 보라색 반짝이
+      ctx.strokeStyle = "rgba(200,140,255,0.8)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(x, y + e.r * 0.95, e.r * 0.9, e.r * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
+    }
     if (e.hp < e.maxHp) drawBar(x - e.r, y - e.r * 1.3, e.r * 2, 5, e.hp / e.maxHp, "#ff5a5a");
   }
   // 👑 보스
@@ -3316,11 +3414,39 @@ function drawSurvive() {
     ctx.globalAlpha = 0.35; ctx.fillStyle = "#6b5a7a";
     ctx.beginPath(); ctx.ellipse(x, y + B.r * 0.95, B.r * 0.8, B.r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
-    drawSprite(B.flash > 0 ? IMG.bossFlashes[B.kind] : IMG.bosses[B.kind], x, y, B.r * 2.4);
+    let shake = 0;
+    if (B.dash && B.dash.t <= B.dash.wait) { // 💨 돌진 준비: 빨간 경고선 + 부르르
+      const D = B.dash, len = D.speed * D.go + 60;
+      ctx.save(); ctx.globalAlpha = 0.25 + 0.25 * Math.sin(D.t * 0.5);
+      ctx.strokeStyle = "#ff3b3b"; ctx.lineWidth = B.r * 1.4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(D.a) * len, y + Math.sin(D.a) * len); ctx.stroke();
+      ctx.restore();
+      shake = Math.sin(D.t * 2.3) * 4;
+    }
+    drawSprite(B.flash > 0 ? IMG.bossFlashes[B.kind] : IMG.bosses[B.kind], x + shake, y, B.r * 2.4);
   }
   // 나
   const blink = S.hurt > 0 && Math.floor(S.hurt / 4) % 2 === 0;
   drawPlayerSprite(SW / 2, H / 2, blink, S.dir, S.moving);
+  // 🗡️ 레이저 소드
+  if (S.laser) {
+    const Z = S.laser, cx = SW / 2, cy = H / 2 + 10;
+    const swept = Z.arc * Math.min(1, Z.t / Z.dur), cur = Z.start + swept;
+    const fade = Z.t > Z.dur ? 1 - (Z.t - Z.dur) / 6 : 1;
+    const col = Z.evo ? "255,120,230" : "90,230,255";
+    ctx.save();
+    // 훑고 지나간 자리 (부채꼴 잔상)
+    ctx.globalAlpha = 0.38 * fade; ctx.fillStyle = "rgb(" + col + ")";
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, Z.len, Z.start, cur); ctx.closePath(); ctx.fill();
+    // 레이저 막대
+    ctx.globalAlpha = fade; ctx.lineCap = "round";
+    ctx.shadowColor = "rgb(" + col + ")"; ctx.shadowBlur = 18;
+    ctx.strokeStyle = "rgba(" + col + ",0.9)"; ctx.lineWidth = Z.evo ? 18 : 14;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(cur) * 24, cy + Math.sin(cur) * 24); ctx.lineTo(cx + Math.cos(cur) * Z.len, cy + Math.sin(cur) * Z.len); ctx.stroke();
+    ctx.shadowBlur = 0; ctx.strokeStyle = "#fff"; ctx.lineWidth = Z.evo ? 7 : 5;
+    ctx.beginPath(); ctx.moveTo(cx + Math.cos(cur) * 24, cy + Math.sin(cur) * 24); ctx.lineTo(cx + Math.cos(cur) * Z.len, cy + Math.sin(cur) * Z.len); ctx.stroke();
+    ctx.restore();
+  }
   // 🌀 회전 별
   if (svW("orbit") > 0) {
     const o = svOrbitInfo(), evo = svEvolved("orbit");
@@ -3335,6 +3461,17 @@ function drawSurvive() {
   // 내 파이어볼 / 표창
   for (const b of S.bullets) {
     const x = b.x - camX, y = b.y - camY;
+    if (b.spear) { // 🔱 빛의 창: 길쭉하게 빛나는 창
+      const L = b.big ? 54 : 42, Wd = b.big ? 9 : 7;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(b.vy, b.vx));
+      ctx.shadowColor = b.big ? "#ffd84d" : "#fff6b0"; ctx.shadowBlur = 14;
+      ctx.fillStyle = b.big ? "#ffcf3a" : "#fff3a0";
+      ctx.beginPath(); ctx.moveTo(L / 2, 0); ctx.lineTo(L / 2 - 14, -Wd); ctx.lineTo(-L / 2, -Wd * 0.35); ctx.lineTo(-L / 2, Wd * 0.35); ctx.lineTo(L / 2 - 14, Wd); ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.moveTo(L / 2 - 2, 0); ctx.lineTo(L / 2 - 14, -Wd * 0.45); ctx.lineTo(-L / 2 + 4, 0); ctx.lineTo(L / 2 - 14, Wd * 0.45); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      continue;
+    }
     if (b.homing && IMG.homing.complete && IMG.homing.naturalWidth) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(b.spin);
       if (b.pierce) { ctx.shadowColor = "#7ff"; ctx.shadowBlur = 12; }
@@ -3373,7 +3510,7 @@ function drawSurvive() {
     const si = IMG.greenShot;
     if (si.complete && si.naturalWidth) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(b.spin);
-      ctx.drawImage(si, -11, -11, 22, 22 * si.naturalHeight / si.naturalWidth); ctx.restore();
+      ctx.drawImage(si, -13, -13, 26, 26 * si.naturalHeight / si.naturalWidth); ctx.restore();
     }
   }
   // 떠오르는 글씨
