@@ -433,6 +433,12 @@ const LOBBY_BLOCKS = [
   houseRect(SHOP_HOUSE, [0.085, 0.196, 0.967, 0.818]), // 상점 건물 (문 계단까지는 갈 수 있어요)
 ];
 const PORTAL = { x: 708, y: 135, rx: 42, ry: 48 }; // 포탈 안쪽 (캐릭터 가운데가 여기 들어가면 출발)
+// ⚔️ 서바이벌 포탈 (빨간색): 숲길 포탈 오른쪽에 같은 모양으로
+const PORTAL2_DX = 470;
+const PORTAL2 = { x: PORTAL.x + PORTAL2_DX, y: PORTAL.y, rx: PORTAL.rx, ry: PORTAL.ry };
+LOBBY_BLOCKS.push([541 + PORTAL2_DX, 0, 648 + PORTAL2_DX, 210], [769 + PORTAL2_DX, 0, 883 + PORTAL2_DX, 210],
+  [541 + PORTAL2_DX, 140, 620 + PORTAL2_DX, 240], [800 + PORTAL2_DX, 140, 883 + PORTAL2_DX, 240]);
+let portalMode = "game"; // 어느 포탈로 들어갔는지 ("game" 숲길 / "survive" 서바이벌)
 // 🥚 알 부화소 건물: 마을 오른쪽 (그림 원래 크기 그대로 그려서 또렷하게)
 const HATCHERY_HOUSE = { left: 1091, top: 480, w: 220, ratio: 1020 / 1219 }; // 오른쪽 아래
 const HATCHERY = { left: HATCHERY_HOUSE.left, bottom: HATCHERY_HOUSE.top + HATCHERY_HOUSE.w * HATCHERY_HOUSE.ratio, w: HATCHERY_HOUSE.w,
@@ -509,7 +515,9 @@ function updateLobby() {
   // 캐릭터 중앙이 포탈(타원) 안에 들어오면 → 번쩍!
   const nx = (p.x - lobbyX(PORTAL.x)) / (PORTAL.rx * LOBBY_SCALE);
   const ny = (p.y - lobbyY(PORTAL.y)) / (PORTAL.ry * LOBBY_SCALE);
-  if (nx * nx + ny * ny <= 1) flashDir = 1; // 포탈에 들어가면 무조건 1라운드부터!
+  if (nx * nx + ny * ny <= 1 && flashDir === 0) { flashDir = 1; portalMode = "game"; } // 포탈에 들어가면 무조건 1라운드부터!
+  const nx2 = (p.x - PORTAL2.x) / PORTAL2.rx, ny2 = (p.y - PORTAL2.y) / PORTAL2.ry;
+  if (nx2 * nx2 + ny2 * ny2 <= 1 && flashDir === 0) { flashDir = 1; portalMode = "survive"; } // ⚔️ 서바이벌!
 
   // 상점 문에 닿으면 상점 열기 (닿는 순간 한 번만)
   const inHouse = feetOnDoor(SHOP_DOOR); // 상점 문에 닿았을 때만
@@ -523,16 +531,20 @@ function updateLobby() {
 }
 
 // 🌀 포탈: 돌 아치 그림 + 안쪽 소용돌이를 빙글빙글 + 반짝이는 빛
+const portalRedImg = loadImg("portal_red.png");
+const portalSwirlRedImg = loadImg("portal_swirl_red.png");
 function drawPortal() {
-  const img = portalImg;
+  drawOnePortal(portalImg, portalSwirlImg, 0, "🌲 숲길", "rgba(220,235,255,");
+  drawOnePortal(portalRedImg, portalSwirlRedImg, PORTAL2_DX, "⚔️ 서바이벌", "rgba(255,220,220,");
+}
+function drawOnePortal(img, si, dx, label, glow) {
   if (!img.complete || !img.naturalWidth) return;
   const w = PORTAL_DRAW.w, h = w * img.naturalHeight / img.naturalWidth;
-  const x = PORTAL_DRAW.cx - w / 2 - camX, y = PORTAL_DRAW.bottom - h;
+  const x = PORTAL_DRAW.cx + dx - w / 2 - camX, y = PORTAL_DRAW.bottom - h;
   ctx.drawImage(img, x, y, w, h);
-  const cx = SWIRL.x - camX, cy = SWIRL.y, r = SWIRL.r;
+  const cx = SWIRL.x + dx - camX, cy = SWIRL.y, r = SWIRL.r;
   const pulse = Math.sin(lobbyTick * 0.07); // -1 ~ 1 사이를 오가며 반짝반짝
   // 소용돌이 돌리기 (가장자리가 부드럽게 사라지는 동그란 그림이라 그냥 돌려도 자연스러워요)
-  const si = portalSwirlImg;
   if (si.complete && si.naturalWidth) {
     ctx.save();
     ctx.translate(cx, cy);
@@ -543,10 +555,15 @@ function drawPortal() {
   }
   // 가운데가 밝아졌다 어두워졌다
   const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 1.3);
-  core.addColorStop(0, "rgba(220,235,255," + (0.3 + 0.2 * pulse) + ")");
-  core.addColorStop(1, "rgba(220,235,255,0)");
+  core.addColorStop(0, glow + (0.3 + 0.2 * pulse) + ")");
+  core.addColorStop(1, glow + "0)");
   ctx.fillStyle = core;
   ctx.beginPath(); ctx.arc(cx, cy, r * 1.3, 0, Math.PI * 2); ctx.fill();
+  // 포탈 이름표
+  ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(0,0,0,0.7)";
+  ctx.strokeText(label, cx, PORTAL_DRAW.bottom + 22);
+  ctx.fillStyle = "#fff"; ctx.fillText(label, cx, PORTAL_DRAW.bottom + 22);
 }
 // 🏠 상점 건물
 function drawShopHouse() {
@@ -1146,9 +1163,9 @@ function updateFlash() {
   flashAlpha += flashDir * 0.06;
   if (flashDir === 1 && flashAlpha >= 1) {
     flashAlpha = 1;
-    scene = "game";
     for (const k in keys) keys[k] = false; // 눌려 있던 버튼 초기화
-    resetGame();
+    if (portalMode === "survive") { scene = "survive"; startSurvive(); }
+    else { scene = "game"; resetGame(); }
     flashDir = -1;
   } else if (flashDir === -1 && flashAlpha <= 0) {
     flashAlpha = 0;
@@ -1440,6 +1457,7 @@ function confirmButtonRect(i) {
   return { x: W / 2 - w - gap / 2 + i * (w + gap), y: H / 2 + 20, w: w, h: h };
 }
 function askRestart() {
+  if (scene === "survive") { if (S.phase === "over") return; confirmBox = { sel: 1, kind: "restart" }; return; }
   if (scene !== "game" || phase === "gameover") return;
   confirmBox = { sel: 1, kind: "restart" }; // 실수로 누를 수 있으니 처음엔 "아니오"에 맞춰 둬요
 }
@@ -1461,6 +1479,10 @@ function answerRestart(yes) {
   const kind = confirmBox ? confirmBox.kind : "restart";
   confirmBox = null;
   if (kind === "reset") { if (yes) resetAllProgress(); return; }
+  if (!yes && scene === "survive") { // 서바이벌: 3, 2, 1 세고 이어서
+    if (S.phase === "play") { S.phase = "resume"; S.count = 180; }
+    return;
+  }
   if (!yes) {
     // 아니오: 3, 2, 1 세고 그 자리부터 이어서 해요 (보상 고르는 중이나 이미 세는 중이면 그대로)
     if (phase !== "reward" && phase !== "countdown" && phase !== "resume") {
@@ -1744,6 +1766,9 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   // R 키: 게임 중엔 다시 시작 확인, 죽었을 땐 마을로
+  if ((e.key === "r" || e.key === "R") && scene === "survive") {
+    if (S.phase === "over") goToVillage(); else askRestart();
+  }
   if ((e.key === "r" || e.key === "R") && scene === "game") {
     if (phase === "gameover") goToVillage(); else askRestart();
   }
@@ -1900,6 +1925,12 @@ canvas.addEventListener("pointerdown", (e) => {
   // 화면 크기가 줄어 있을 수 있어서 캔버스 좌표로 바꿔요
   const pt = canvasPoint(e); // 가운데 칸 기준 좌표 (화면을 돌려 놓았어도 맞게 바꿔줘요)
   const x = pt.x, y = pt.y;
+  if (scene === "survive") { // ⚔️ 서바이벌: 확인 창 / 마을로 가기 버튼
+    const inB = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    if (confirmBox) { for (let i = 0; i < 2; i++) if (inB(confirmButtonRect(i))) answerRestart(i === 0); return; }
+    if (S.phase === "over" && inB(RESTART_BOX)) goToVillage();
+    return;
+  }
   // 마을: 상점 버튼
   if (scene === "lobby" && confirmBox) {
     for (let i = 0; i < 2; i++) {
@@ -2697,6 +2728,297 @@ function drawConfirm() {
 // 화면이 1초에 몇 번 그려지는지는 기기마다 달라요 (보통 60번, 요즘 휴대폰은 90~120번).
 // 그래서 "게임 규칙(update)"은 실제 시간 기준으로 1초에 딱 60번만 실행하고,
 // 화면 그리기만 기기 속도에 맞춰요. → 어떤 기기에서든 같은 속도!
+// =============================================
+// ⚔️ 서바이벌 모드 (빨간 포탈): 넓은 들판에서 사방에서 몰려오는 적을 버텨요
+//    (1단계: 상하좌우 이동, 사방에서 오는 적, 가장 가까운 적 자동 조준)
+// =============================================
+const SV = {
+  moveSpeed: 3.4,        // 내 이동 속도
+  range: 560,            // 이 거리 안의 적만 자동으로 노려요
+  spawnStart: 60,        // 처음 적이 나오는 간격 (60 = 1초)
+  spawnMin: 10,          // 가장 빠를 때 간격
+  maxEnemies: 160,       // 화면에 한 번에 있을 수 있는 적 수
+  enemyHp: 100,          // 처음 적 체력 (기본 공격력 50이면 2방)
+  enemyHpGrow: 1.45,     // 1분마다 적 체력 x1.45
+  touchDamage: 8,        // 처음 부딪힘 피해 (1분마다 +4)
+  hurtTime: 40,          // 맞은 뒤 잠깐 무적 (40 = 0.67초)
+  greenFrom: 60,         // 초록 별(총 쏘는 별)이 나오는 시간 (초)
+};
+const SURVIVE_BEST_KEY = "endlessRoad_survive_best_v1";
+const fieldTile = loadImg("field_tile.png");
+let S = null; // 서바이벌 한 판의 상태
+function svMinutes() { return S.time / 3600; } // 지금까지 버틴 시간 (분, 소수)
+function startSurvive() {
+  resetGame(); // 내 능력치(공격력, 펫 보너스 등)는 숲길 모드와 똑같이 준비
+  S = {
+    phase: "countdown", count: 180,
+    px: 0, py: 0, dir: "front", moving: false,
+    enemies: [], bullets: [], shots: [], texts: [],
+    time: 0, kills: 0, spawnTimer: 30, fireTimer: 0, homingTimer: 0, hurt: 0,
+    best: Number(storageGet(SURVIVE_BEST_KEY) || 0),
+  };
+}
+function svText(text, x, y, color, size) { S.texts.push({ text, x, y, color, size: size || 16, life: 50 }); }
+function svNearest(maxDist) {
+  let best = null, bd = maxDist;
+  for (const e of S.enemies) {
+    const d = Math.hypot(e.x - S.px, e.y - S.py);
+    if (d < bd) { bd = d; best = e; }
+  }
+  return best;
+}
+function svSpawnEnemy() {
+  // 화면 바깥 둘레 아무 곳에서 나타나요
+  const a = Math.random() * Math.PI * 2;
+  const dist = Math.hypot(SW, H) / 2 + 60;
+  const m = svMinutes();
+  const green = S.time / 60 >= SV.greenFrom && Math.random() < 0.25;
+  const hp = Math.round(SV.enemyHp * Math.pow(SV.enemyHpGrow, m));
+  S.enemies.push({
+    x: S.px + Math.cos(a) * dist, y: S.py + Math.sin(a) * dist, r: 26,
+    hp, maxHp: hp, flash: 0, green,
+    speed: Math.min(2.3, 1.1 + 0.15 * m) * (green ? 0.8 : 1) * (0.85 + Math.random() * 0.3),
+    fireTimer: 120 + Math.random() * 120,
+  });
+}
+function svHurt(amount) {
+  if (S.hurt > 0 || S.phase !== "play") return;
+  amount = Math.max(1, Math.round(amount * (1 - player.defense)));
+  player.hp -= amount;
+  S.hurt = SV.hurtTime;
+  svText("-" + amount, S.px, S.py - 60, "#ff6b6b", 20);
+  if (player.hp <= 0) {
+    player.hp = 0;
+    S.phase = "over";
+    const sec = Math.floor(S.time / 60);
+    S.newBest = sec > S.best;
+    if (S.newBest) { S.best = sec; storageSet(SURVIVE_BEST_KEY, sec); }
+  }
+}
+function svFormatTime(frames) {
+  const sec = Math.floor(frames / 60);
+  return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0");
+}
+function updateSurvive() {
+  if (confirmBox) return; // 마을로 갈지 묻는 동안 멈춤
+  for (const t of S.texts) { t.y -= 0.7; t.life--; }
+  S.texts = S.texts.filter((t) => t.life > 0);
+  if (S.phase === "countdown" || S.phase === "resume") {
+    S.count--;
+    if (S.count <= 0) S.phase = "play";
+    return;
+  }
+  if (S.phase !== "play") return;
+  S.time++;
+  // --- 이동 (상하좌우 + 대각선) ---
+  let dx = 0, dy = 0;
+  if (keys.ArrowLeft || keys.a || keys.A) dx -= 1;
+  if (keys.ArrowRight || keys.d || keys.D) dx += 1;
+  if (keys.ArrowUp || keys.w || keys.W) dy -= 1;
+  if (keys.ArrowDown || keys.s || keys.S) dy += 1;
+  if (dx || dy) {
+    const len = Math.hypot(dx, dy);
+    S.px += dx / len * SV.moveSpeed; S.py += dy / len * SV.moveSpeed;
+    S.dir = dx > 0 ? "right" : dx < 0 ? "left" : dy < 0 ? "back" : "front";
+  }
+  S.moving = !!(dx || dy);
+  walkTick = S.moving ? walkTick + 1 : 0;
+  if (S.hurt > 0) S.hurt--;
+  // --- 적 나오기: 시간이 갈수록 더 자주 ---
+  S.spawnTimer--;
+  if (S.spawnTimer <= 0) {
+    const n = 1 + Math.floor(svMinutes() * 0.7); // 시간이 지나면 한 번에 여러 마리
+    for (let i = 0; i < n && S.enemies.length < SV.maxEnemies; i++) svSpawnEnemy();
+    S.spawnTimer = Math.max(SV.spawnMin, Math.round(SV.spawnStart * Math.pow(0.8, svMinutes())));
+  }
+  // --- 자동 공격: 가장 가까운 적을 향해 ---
+  S.fireTimer--;
+  const target = svNearest(SV.range);
+  if (S.fireTimer <= 0 && target) {
+    const base = Math.atan2(target.y - S.py, target.x - S.px);
+    const n = player.shots, spread = 0.13;
+    for (let i = 0; i < n; i++) {
+      const a = base + (i - (n - 1) / 2) * spread;
+      const sp = BULLET_SPEED * player.speedMul;
+      S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 6, damage: player.attack, life: 80 });
+    }
+    S.fireTimer = player.fireDelay;
+  }
+  // 추격 파이어볼 (흰족제비 / 보상)
+  if (player.homingCount > 0) {
+    S.homingTimer--;
+    if (S.homingTimer <= 0 && target) {
+      for (let i = 0; i < player.homingCount; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = HOMING_SPEED * player.speedMul;
+        S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 7, homing: true, spin: 0,
+          damage: Math.round(player.attack * HOMING_POWER), life: 150 });
+      }
+      S.homingTimer = HOMING_DELAY;
+    }
+  }
+  // --- 내 파이어볼 움직이기 ---
+  for (const b of S.bullets) {
+    if (b.homing) {
+      b.spin += 0.3;
+      const t = svNearest(800);
+      if (t) {
+        const now = Math.atan2(b.vy, b.vx), want = Math.atan2(t.y - b.y, t.x - b.x);
+        let diff = want - now;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        const a = now + Math.max(-HOMING_TURN, Math.min(HOMING_TURN, diff));
+        const sp = HOMING_SPEED * player.speedMul;
+        b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+      }
+    }
+    b.x += b.vx; b.y += b.vy; b.life--;
+    for (const e of S.enemies) {
+      if (e.hp > 0 && touching(b.x, b.y, b.r, e.x, e.y, e.r)) {
+        e.hp -= b.damage; e.flash = 6; b.life = 0;
+        const k = Math.hypot(b.vx, b.vy) || 1; // 살짝 밀려나요
+        e.x += b.vx / k * 4; e.y += b.vy / k * 4;
+        break;
+      }
+    }
+  }
+  S.bullets = S.bullets.filter((b) => b.life > 0);
+  // --- 적 움직이기 ---
+  const m = svMinutes();
+  for (const e of S.enemies) {
+    if (e.flash > 0) e.flash--;
+    const ex = S.px - e.x, ey = S.py - e.y, d = Math.hypot(ex, ey) || 1;
+    const keep = e.green ? 260 : 0; // 초록 별은 조금 떨어져서 총을 쏴요
+    if (d > keep) { e.x += ex / d * e.speed; e.y += ey / d * e.speed; }
+    if (e.green) {
+      e.fireTimer--;
+      if (e.fireTimer <= 0 && d < 650) {
+        const a = Math.atan2(ey, ex);
+        S.shots.push({ x: e.x, y: e.y, vx: Math.cos(a) * 3.4, vy: Math.sin(a) * 3.4, r: 7, spin: 0, life: 260,
+          damage: Math.round(10 + 4 * m) });
+        e.fireTimer = 200 + Math.random() * 80;
+      }
+    }
+    // 부딪히면 아파요
+    if (touching(e.x, e.y, e.r, S.px, S.py + 10, 20)) svHurt(SV.touchDamage + 4 * Math.floor(m));
+  }
+  // 적끼리 너무 겹치지 않게 살짝 밀어내기
+  const es = S.enemies;
+  for (let i = 0; i < es.length; i++) {
+    for (let j = i + 1; j < es.length; j++) {
+      const a = es[i], b = es[j], ddx = b.x - a.x, ddy = b.y - a.y, d = Math.hypot(ddx, ddy), min = a.r + b.r - 8;
+      if (d > 0 && d < min) {
+        const push = (min - d) / 2;
+        a.x -= ddx / d * push; a.y -= ddy / d * push; b.x += ddx / d * push; b.y += ddy / d * push;
+      }
+    }
+  }
+  // 쓰러진 적: 돈
+  for (const e of es) {
+    if (e.hp <= 0) {
+      S.kills++;
+      const coin = Math.max(1, Math.round((1 + Math.floor(m)) * catMoneyMul()));
+      wallet.money += coin; runMoney += coin;
+      svText("+" + coin + "원", e.x, e.y - 20, "#ffe14d", 14);
+    }
+  }
+  S.enemies = es.filter((e) => e.hp > 0 && Math.hypot(e.x - S.px, e.y - S.py) < 1600);
+  if (S.kills % 20 === 0) saveWallet();
+  // --- 초록 별 총알 ---
+  for (const b of S.shots) {
+    b.x += b.vx; b.y += b.vy; b.life--; b.spin += 0.15;
+    if (touching(b.x, b.y, b.r, S.px, S.py + 10, 18)) { svHurt(b.damage); b.life = 0; }
+  }
+  S.shots = S.shots.filter((b) => b.life > 0);
+}
+function drawSurvive() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); // 화면 전체 좌표로 그려요
+  const camX = S.px - SW / 2, camY = S.py - H / 2;
+  // 들판 (그림을 끝없이 이어 붙여요)
+  if (fieldTile.complete && fieldTile.naturalWidth) {
+    const tw = fieldTile.naturalWidth, th = fieldTile.naturalHeight;
+    const ox = -(((camX % tw) + tw) % tw), oy = -(((camY % th) + th) % th);
+    ctx.imageSmoothingEnabled = true;
+    for (let y = oy; y < H; y += th) for (let x = ox; x < SW; x += tw) ctx.drawImage(fieldTile, x, y);
+  } else { ctx.fillStyle = "#8fd14f"; ctx.fillRect(0, 0, SW, H); }
+  // 적 (위에 있는 것부터)
+  const es = S.enemies.slice().sort((a, b) => a.y - b.y);
+  for (const e of es) {
+    const x = e.x - camX, y = e.y - camY;
+    if (x < -60 || x > SW + 60 || y < -60 || y > H + 60) continue;
+    ctx.globalAlpha = 0.35; ctx.fillStyle = "#6b5a7a";
+    ctx.beginPath(); ctx.ellipse(x, y + e.r * 0.95, e.r * 0.8, e.r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    const img = e.green ? (e.flash > 0 ? IMG.enemyGreenFlash : IMG.enemyGreen) : (e.flash > 0 ? IMG.enemyFlash : IMG.enemy);
+    drawSprite(img, x, y, e.r * 2.4);
+    if (e.hp < e.maxHp) drawBar(x - e.r, y - e.r * 1.3, e.r * 2, 5, e.hp / e.maxHp, "#ff5a5a");
+  }
+  // 나
+  const blink = S.hurt > 0 && Math.floor(S.hurt / 4) % 2 === 0;
+  drawPlayerSprite(SW / 2, H / 2, blink, S.dir, S.moving);
+  // 내 파이어볼
+  for (const b of S.bullets) {
+    const x = b.x - camX, y = b.y - camY;
+    if (b.homing && IMG.homing.complete && IMG.homing.naturalWidth) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(b.spin);
+      ctx.drawImage(IMG.homing, -b.r * 2, -b.r * 2, b.r * 4, b.r * 4); ctx.restore();
+    } else drawSprite(IMG.bullet, x, y, 20);
+  }
+  // 초록 별 총알
+  for (const b of S.shots) {
+    const si = IMG.greenShot, x = b.x - camX, y = b.y - camY;
+    if (si.complete && si.naturalWidth) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(b.spin);
+      ctx.drawImage(si, -11, -11, 22, 22 * si.naturalHeight / si.naturalWidth); ctx.restore();
+    }
+  }
+  // 떠오르는 글씨
+  ctx.textAlign = "center";
+  for (const t of S.texts) {
+    ctx.globalAlpha = Math.min(1, t.life / 20);
+    ctx.font = "bold " + t.size + "px sans-serif";
+    ctx.lineWidth = 3; ctx.strokeStyle = "#000"; ctx.strokeText(t.text, t.x - camX, t.y - camY);
+    ctx.fillStyle = t.color; ctx.fillText(t.text, t.x - camX, t.y - camY);
+  }
+  ctx.globalAlpha = 1;
+  // --- 위쪽 정보 ---
+  ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(0, 0, SW, 56);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 26px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("⏱ " + svFormatTime(S.time), SW / 2, 37);
+  ctx.font = "bold 17px sans-serif"; ctx.textAlign = "left";
+  ctx.fillText("💀 " + S.kills + "   💰 +" + runMoney + "원", SW / 2 + 110, 35);
+  ctx.textAlign = "right";
+  ctx.fillText("🏆 최고 " + svFormatTime(S.best * 60), SW / 2 - 110, 35);
+  // 체력 바 (캐릭터 아래)
+  drawBar(SW / 2 - 40, H / 2 + 62, 80, 9, player.hp / player.maxHp, "#4cd964");
+  // --- 가운데 글씨들 (가운데 칸 기준) ---
+  ctx.translate(OFF, 0);
+  if (S.phase === "countdown" || S.phase === "resume") {
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-OFF, 0, SW, H);
+    ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+    ctx.font = "bold 110px sans-serif";
+    ctx.fillText(String(Math.ceil(S.count / 60)), W / 2, H / 2 + 10);
+    ctx.font = "bold 24px sans-serif";
+    ctx.fillText(S.phase === "resume" ? "이어서 해요!" : "사방에서 몰려와요! 최대한 버텨 보세요", W / 2, H / 2 + 80);
+  }
+  if (S.phase === "over") {
+    ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(-OFF, 0, SW, H);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ff6b6b"; ctx.font = "bold 48px sans-serif";
+    ctx.fillText("쓰러졌어요!", W / 2, H / 2 - 120);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif";
+    ctx.fillText("⏱ 버틴 시간 " + svFormatTime(S.time) + (S.newBest ? "  🏆 최고 기록!" : ""), W / 2, H / 2 - 65);
+    ctx.font = "20px sans-serif";
+    ctx.fillText("💀 쓰러뜨린 적 " + S.kills + "마리 · 💰 " + runMoney + "원 획득", W / 2, H / 2 - 30);
+    const b = RESTART_BOX;
+    ctx.fillStyle = "#3a8f4e"; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 3; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif";
+    ctx.fillText("🏠 마을로 가기", W / 2, b.y + 32);
+  }
+  drawConfirm();
+}
+
 const STEP = 1000 / 60; // 규칙 한 번 = 1/60초
 let lastTime = null;
 let timeBank = 0;       // 아직 처리 안 한 시간이 쌓이는 곳
@@ -2711,6 +3033,7 @@ function loop(now) {
   while (timeBank >= STEP) {
     updateFlash();
     if (scene === "lobby") updateLobby();
+    else if (scene === "survive") updateSurvive();
     else update();
     timeBank -= STEP;
   }
@@ -2719,20 +3042,22 @@ function loop(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.translate(OFF, 0);
   if (scene === "lobby") { drawLobby(); drawLobbyTexts(); drawConfirm(); }
+  else if (scene === "survive") drawSurvive();
   else draw();
   // 번쩍임 (하얀 화면) 덮기
+  ctx.setTransform(1, 0, 0, 1, OFF, 0);
   if (flashAlpha > 0) {
     ctx.fillStyle = "rgba(255,255,255," + flashAlpha + ")";
     ctx.fillRect(-OFF, 0, SW, H);
   }
   // 위/아래 버튼은 시작 마을에서만 보여요
   // 안 쓰는 버튼은 완전히 빼서(display:none) 남은 버튼들이 가운데로 모이게 해요
-  const show = scene === "lobby" ? "" : "none";
-  document.body.classList.toggle("lobby", scene === "lobby"); // 마을/던전마다 버튼 자리가 달라요
+  const show = scene !== "game" ? "" : "none"; // 마을과 서바이벌은 상하좌우 이동
+  document.body.classList.toggle("lobby", scene !== "game"); // 마을/던전마다 버튼 자리가 달라요
   document.getElementById("btnUp").style.display = show;
   document.getElementById("btnDown").style.display = show;
   // 다시 시작 버튼은 포탈 들어가서 게임할 때만 (마을, 게임오버 땐 숨김)
-  btnRestart.style.display = scene === "game" && phase !== "gameover" ? "" : "none";
+  btnRestart.style.display = (scene === "game" && phase !== "gameover") || (scene === "survive" && S && S.phase !== "over") ? "" : "none";
   btnReset.style.display = scene === "lobby" ? "" : "none";
   requestAnimationFrame(loop);
 }
