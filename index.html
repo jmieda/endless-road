@@ -1766,6 +1766,13 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   // R 키: 게임 중엔 다시 시작 확인, 죽었을 땐 마을로
+  if (scene === "survive" && S && S.phase === "levelup") { // 🎴 레벨업 카드 고르기
+    if (["ArrowLeft", "a", "A"].includes(e.key)) S.cardSel = (S.cardSel + S.cards.length - 1) % S.cards.length;
+    if (["ArrowRight", "d", "D"].includes(e.key)) S.cardSel = (S.cardSel + 1) % S.cards.length;
+    if (e.key === "Enter" || e.key === " ") svPickCard(S.cardSel);
+    if (["1", "2", "3"].includes(e.key)) svPickCard(Number(e.key) - 1);
+    return;
+  }
   if ((e.key === "r" || e.key === "R") && scene === "survive") {
     if (S.phase === "over") goToVillage(); else askRestart();
   }
@@ -1929,6 +1936,9 @@ canvas.addEventListener("pointerdown", (e) => {
     const inB = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
     if (confirmBox) { for (let i = 0; i < 2; i++) if (inB(confirmButtonRect(i))) answerRestart(i === 0); return; }
     if (S.phase === "over" && inB(RESTART_BOX)) goToVillage();
+    if (S.phase === "levelup" && S.cards) {
+      for (let i = 0; i < S.cards.length; i++) if (inB(svCardRect(i))) { svPickCard(i); break; }
+    }
     return;
   }
   // 마을: 상점 버튼
@@ -2743,7 +2753,25 @@ const SV = {
   touchDamage: 8,        // 처음 부딪힘 피해 (1분마다 +4)
   hurtTime: 40,          // 맞은 뒤 잠깐 무적 (40 = 0.67초)
   greenFrom: 60,         // 초록 별(총 쏘는 별)이 나오는 시간 (초)
+  magnet: 90,            // 경험치 구슬을 끌어당기는 거리
+  bossEvery: 60,         // 보스가 나오는 간격 (초)
+  bossHp: 1500,          // 첫 보스 체력 (보스마다 x1.6)
 };
+// 레벨업에 필요한 경험치: 레벨이 오를수록 조금씩 더 많이
+function svNeedXp(lv) { return 4 + (lv - 1) * 3; }
+// 🎴 레벨업 카드 종류 (그림이 있는 건 숲길 카드 그림을 같이 써요)
+const SV_CARDS = [
+  { id: "atk",   icon: "⚔️", name: "공격력 +25",       img: "atk",  ok: () => true, apply() { player.attack += 25; } },
+  { id: "spd",   icon: "⚡", name: "공격빈도 +25%",     img: "spd",  ok: () => player.fireDelay > 5, apply() { player.fireDelay = Math.max(5, Math.round(player.fireDelay * 0.8)); } },
+  { id: "bspd",  icon: "💨", name: "공격속도 +20%",     img: "bspd", ok: () => player.speedMul < player.speedMax, apply() { player.speedMul = Math.min(player.speedMax, Math.round((player.speedMul + 0.2) * 10) / 10); } },
+  { id: "hp",    icon: "💚", name: "체력 100 회복",     img: "hp",   ok: () => player.hp < player.maxHp, apply() { player.hp = Math.min(player.maxHp, player.hp + 100); } },
+  { id: "def",   icon: "🛡️", name: "방어력 +10%",       img: "def",  ok: () => player.defense < DEFENSE_MAX, apply() { player.defense = Math.min(DEFENSE_MAX, player.defense + 0.1); } },
+  { id: "shot",  icon: "🔥", name: "파이어볼 +1",       img: "shot", ok: () => player.shots < player.maxShots, apply() { player.shots++; } },
+  { id: "homing",icon: "🎯", name: "추격 파이어볼 +1",  ok: () => player.homingCount < 10, apply() { player.homingCount++; } },
+  { id: "maxhp", icon: "❤️", name: "최대 체력 +40",     ok: () => true, apply() { player.maxHp += 40; player.hp += 40; } },
+  { id: "move",  icon: "👟", name: "이동속도 +10%",     ok: () => S.moveMul < 1.6, apply() { S.moveMul = Math.round((S.moveMul + 0.1) * 10) / 10; } },
+  { id: "magnet",icon: "🧲", name: "구슬 끌어당기기 +50%", ok: () => S.magnetMul < 3, apply() { S.magnetMul += 0.5; } },
+];
 const SURVIVE_BEST_KEY = "endlessRoad_survive_best_v1";
 const fieldTile = loadImg("field_tile.png");
 let S = null; // 서바이벌 한 판의 상태
@@ -2753,15 +2781,17 @@ function startSurvive() {
   S = {
     phase: "countdown", count: 180,
     px: 0, py: 0, dir: "front", moving: false,
-    enemies: [], bullets: [], shots: [], texts: [],
+    enemies: [], bullets: [], shots: [], texts: [], gems: [],
     time: 0, kills: 0, spawnTimer: 30, fireTimer: 0, homingTimer: 0, hurt: 0,
+    level: 1, xp: 0, moveMul: 1, magnetMul: 1, cards: null, cardSel: 0, pendingLevels: 0,
+    boss: null, bossCount: 0, bossWarn: 0,
     best: Number(storageGet(SURVIVE_BEST_KEY) || 0),
   };
 }
 function svText(text, x, y, color, size) { S.texts.push({ text, x, y, color, size: size || 16, life: 50 }); }
 function svNearest(maxDist) {
   let best = null, bd = maxDist;
-  for (const e of S.enemies) {
+  for (const e of (S.boss ? S.enemies.concat([S.boss]) : S.enemies)) {
     const d = Math.hypot(e.x - S.px, e.y - S.py);
     if (d < bd) { bd = d; best = e; }
   }
@@ -2780,6 +2810,61 @@ function svSpawnEnemy() {
     speed: Math.min(2.3, 1.1 + 0.15 * m) * (green ? 0.8 : 1) * (0.85 + Math.random() * 0.3),
     fireTimer: 120 + Math.random() * 120,
   });
+}
+// 💎 경험치 구슬
+function svDropGem(x, y, value) {
+  if (S.gems.length > 400) { S.gems[0].value += value; return; } // 너무 많으면 합쳐요
+  S.gems.push({ x: x + (Math.random() - 0.5) * 16, y: y + (Math.random() - 0.5) * 16, value, pull: false });
+}
+function svGainXp(n) {
+  S.xp += n;
+  while (S.xp >= svNeedXp(S.level)) { S.xp -= svNeedXp(S.level); S.level++; S.pendingLevels++; }
+  if (S.pendingLevels > 0 && S.phase === "play") svOpenCards();
+}
+// 🎴 레벨업: 카드 3장 중에서 고르기 (고르는 동안 게임 멈춤)
+function svOpenCards() {
+  const pool = SV_CARDS.filter((c) => c.ok());
+  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  S.cards = pool.slice(0, 3);
+  S.cardSel = 0;
+  S.phase = "levelup";
+}
+function svCardRect(i) {
+  const n = S.cards.length, w = 210, h = 270, gap = 26;
+  const x0 = SW / 2 - (n * w + (n - 1) * gap) / 2;
+  return { x: x0 + i * (w + gap) - OFF, y: H / 2 - 120, w, h }; // 가운데 칸 기준 좌표
+}
+function svPickCard(i) {
+  if (S.phase !== "levelup" || !S.cards[i]) return;
+  S.cards[i].apply();
+  svText("⬆ " + S.cards[i].name, S.px, S.py - 80, "#8dff9a", 22);
+  S.pendingLevels--;
+  if (S.pendingLevels > 0) svOpenCards();
+  else { S.cards = null; S.phase = "play"; }
+}
+// 👑 보스
+function svSpawnBoss() {
+  S.bossCount++;
+  const n = S.bossCount;
+  const a = Math.random() * Math.PI * 2, dist = Math.hypot(SW, H) / 2 + 80;
+  const hp = Math.round(SV.bossHp * Math.pow(1.6, n - 1));
+  S.boss = { x: S.px + Math.cos(a) * dist, y: S.py + Math.sin(a) * dist, r: 62, hp, maxHp: hp, flash: 0,
+    kind: (n - 1) % 2, speed: 1.05 + 0.08 * n, fireTimer: 120, n };
+  S.bossWarn = 150;
+}
+function svKillBoss() {
+  const b = S.boss, n = b.n;
+  S.boss = null;
+  S.kills++;
+  for (let i = 0; i < 12; i++) svDropGem(b.x + (Math.random() - 0.5) * 80, b.y + (Math.random() - 0.5) * 80, 2 + n);
+  const coin = Math.round(30 * n * catMoneyMul());
+  wallet.money += coin; runMoney += coin;
+  svText("👑 보스 처치! +" + coin + "원", b.x, b.y - 70, "#ffe14d", 26);
+  if (Math.random() < eggChance(n)) {
+    wallet.eggs += 1; runEggs += 1;
+    svText("🥚 알 획득!", b.x, b.y - 105, "#fff", 26);
+  }
+  saveWallet();
 }
 function svHurt(amount) {
   if (S.hurt > 0 || S.phase !== "play") return;
@@ -2810,6 +2895,8 @@ function updateSurvive() {
   }
   if (S.phase !== "play") return;
   S.time++;
+  if (S.bossWarn > 0) S.bossWarn--;
+  if (S.time % (SV.bossEvery * 60) === 0 && !S.boss) svSpawnBoss(); // 1분마다 보스!
   // --- 이동 (상하좌우 + 대각선) ---
   let dx = 0, dy = 0;
   if (keys.ArrowLeft || keys.a || keys.A) dx -= 1;
@@ -2818,7 +2905,7 @@ function updateSurvive() {
   if (keys.ArrowDown || keys.s || keys.S) dy += 1;
   if (dx || dy) {
     const len = Math.hypot(dx, dy);
-    S.px += dx / len * SV.moveSpeed; S.py += dy / len * SV.moveSpeed;
+    S.px += dx / len * SV.moveSpeed * S.moveMul; S.py += dy / len * SV.moveSpeed * S.moveMul;
     S.dir = dx > 0 ? "right" : dx < 0 ? "left" : dy < 0 ? "back" : "front";
   }
   S.moving = !!(dx || dy);
@@ -2833,7 +2920,8 @@ function updateSurvive() {
   }
   // --- 자동 공격: 가장 가까운 적을 향해 ---
   S.fireTimer--;
-  const target = svNearest(SV.range);
+  const nearBoss = S.boss && Math.hypot(S.boss.x - S.px, S.boss.y - S.py) < SV.range * 0.8;
+  const target = nearBoss ? S.boss : svNearest(SV.range); // 보스가 가까우면 보스를 먼저 노려요
   if (S.fireTimer <= 0 && target) {
     const base = Math.atan2(target.y - S.py, target.x - S.px);
     const n = player.shots, spread = 0.13;
@@ -2861,7 +2949,7 @@ function updateSurvive() {
   for (const b of S.bullets) {
     if (b.homing) {
       b.spin += 0.3;
-      const t = svNearest(800);
+      const t = S.boss && Math.hypot(S.boss.x - b.x, S.boss.y - b.y) < 900 ? S.boss : svNearest(800); // 보스가 있으면 보스부터!
       if (t) {
         const now = Math.atan2(b.vy, b.vx), want = Math.atan2(t.y - b.y, t.x - b.x);
         let diff = want - now;
@@ -2873,6 +2961,11 @@ function updateSurvive() {
       }
     }
     b.x += b.vx; b.y += b.vy; b.life--;
+    if (S.boss && b.life > 0 && touching(b.x, b.y, b.r, S.boss.x, S.boss.y, S.boss.r)) {
+      S.boss.hp -= b.damage; S.boss.flash = 6; b.life = 0;
+      if (S.boss.hp <= 0) svKillBoss();
+      continue;
+    }
     for (const e of S.enemies) {
       if (e.hp > 0 && touching(b.x, b.y, b.r, e.x, e.y, e.r)) {
         e.hp -= b.damage; e.flash = 6; b.life = 0;
@@ -2917,9 +3010,12 @@ function updateSurvive() {
   for (const e of es) {
     if (e.hp <= 0) {
       S.kills++;
-      const coin = Math.max(1, Math.round((1 + Math.floor(m)) * catMoneyMul()));
-      wallet.money += coin; runMoney += coin;
-      svText("+" + coin + "원", e.x, e.y - 20, "#ffe14d", 14);
+      if (Math.random() < 0.4) { // 돈은 가끔 나와요 (10마리 중 4마리 정도)
+        const coin = Math.max(1, Math.round((1 + Math.floor(m / 2)) * catMoneyMul()));
+        wallet.money += coin; runMoney += coin;
+        svText("+" + coin + "원", e.x, e.y - 20, "#ffe14d", 14);
+      }
+      svDropGem(e.x, e.y, e.green ? 2 : 1);
     }
   }
   S.enemies = es.filter((e) => e.hp > 0 && Math.hypot(e.x - S.px, e.y - S.py) < 1600);
@@ -2930,6 +3026,34 @@ function updateSurvive() {
     if (touching(b.x, b.y, b.r, S.px, S.py + 10, 18)) { svHurt(b.damage); b.life = 0; }
   }
   S.shots = S.shots.filter((b) => b.life > 0);
+  // --- 👑 보스: 천천히 따라오면서 2초마다 번개 3발 ---
+  const B = S.boss;
+  if (B) {
+    if (B.flash > 0) B.flash--;
+    if (Math.hypot(S.px - B.x, S.py - B.y) > 1300) { const a = Math.random() * Math.PI * 2; B.x = S.px + Math.cos(a) * 800; B.y = S.py + Math.sin(a) * 800; }
+    const bx = S.px - B.x, by = S.py - B.y, bd = Math.hypot(bx, by) || 1;
+    B.x += bx / bd * B.speed; B.y += by / bd * B.speed;
+    B.fireTimer--;
+    if (B.fireTimer <= 0) {
+      const a0 = Math.atan2(by, bx);
+      for (let k = -1; k <= 1; k++) {
+        const a = a0 + k * 0.25;
+        S.shots.push({ x: B.x, y: B.y, vx: Math.cos(a) * 4, vy: Math.sin(a) * 4, r: 9, spin: 0, life: 300, bolt: true,
+          damage: Math.round(15 + 8 * B.n) });
+      }
+      B.fireTimer = Math.max(70, 130 - 10 * B.n);
+    }
+    if (touching(B.x, B.y, B.r * 0.8, S.px, S.py + 10, 20)) svHurt(25 + 10 * B.n);
+  }
+  // --- 💎 경험치 구슬: 가까이 가면 끌려와요 ---
+  const mag = SV.magnet * S.magnetMul;
+  for (const g of S.gems) {
+    const gx = S.px - g.x, gy = S.py + 10 - g.y, gd = Math.hypot(gx, gy);
+    if (gd < mag) g.pull = true;
+    if (g.pull) { const sp = 9; g.x += gx / (gd || 1) * Math.min(sp, gd); g.y += gy / (gd || 1) * Math.min(sp, gd); }
+    if (gd < 22) { g.got = true; svGainXp(g.value); }
+  }
+  S.gems = S.gems.filter((g) => !g.got);
 }
 function drawSurvive() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); // 화면 전체 좌표로 그려요
@@ -2941,6 +3065,17 @@ function drawSurvive() {
     ctx.imageSmoothingEnabled = true;
     for (let y = oy; y < H; y += th) for (let x = ox; x < SW; x += tw) ctx.drawImage(fieldTile, x, y);
   } else { ctx.fillStyle = "#8fd14f"; ctx.fillRect(0, 0, SW, H); }
+  // 💎 경험치 구슬
+  for (const g of S.gems) {
+    const x = g.x - camX, y = g.y - camY;
+    if (x < -20 || x > SW + 20 || y < -20 || y > H + 20) continue;
+    const r = g.value >= 3 ? 9 : g.value === 2 ? 7 : 6;
+    ctx.fillStyle = g.value >= 3 ? "#ff7ad9" : g.value === 2 ? "#5ad1ff" : "#58e08a";
+    ctx.strokeStyle = "#1d3b2a"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, y - r * 1.3); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r * 1.3); ctx.lineTo(x - r, y); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "rgba(255,255,255,0.7)"; ctx.fillRect(x - 2, y - r * 0.7, 3, 4);
+  }
   // 적 (위에 있는 것부터)
   const es = S.enemies.slice().sort((a, b) => a.y - b.y);
   for (const e of es) {
@@ -2953,6 +3088,14 @@ function drawSurvive() {
     drawSprite(img, x, y, e.r * 2.4);
     if (e.hp < e.maxHp) drawBar(x - e.r, y - e.r * 1.3, e.r * 2, 5, e.hp / e.maxHp, "#ff5a5a");
   }
+  // 👑 보스
+  if (S.boss) {
+    const B = S.boss, x = B.x - camX, y = B.y - camY;
+    ctx.globalAlpha = 0.35; ctx.fillStyle = "#6b5a7a";
+    ctx.beginPath(); ctx.ellipse(x, y + B.r * 0.95, B.r * 0.8, B.r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    drawSprite(B.flash > 0 ? IMG.bossFlashes[B.kind] : IMG.bosses[B.kind], x, y, B.r * 2.4);
+  }
   // 나
   const blink = S.hurt > 0 && Math.floor(S.hurt / 4) % 2 === 0;
   drawPlayerSprite(SW / 2, H / 2, blink, S.dir, S.moving);
@@ -2964,9 +3107,19 @@ function drawSurvive() {
       ctx.drawImage(IMG.homing, -b.r * 2, -b.r * 2, b.r * 4, b.r * 4); ctx.restore();
     } else drawSprite(IMG.bullet, x, y, 20);
   }
-  // 초록 별 총알
+  // 초록 별 총알 / 보스 번개
   for (const b of S.shots) {
-    const si = IMG.greenShot, x = b.x - camX, y = b.y - camY;
+    const x = b.x - camX, y = b.y - camY;
+    if (b.bolt) {
+      const img = IMG.fireball;
+      if (img.complete && img.naturalWidth) {
+        const w = 26, h = w * img.naturalHeight / img.naturalWidth;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(b.vy, b.vx) - Math.PI / 2);
+        ctx.drawImage(img, -w / 2, -h * 0.55, w, h); ctx.restore();
+      }
+      continue;
+    }
+    const si = IMG.greenShot;
     if (si.complete && si.naturalWidth) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(b.spin);
       ctx.drawImage(si, -11, -11, 22, 22 * si.naturalHeight / si.naturalWidth); ctx.restore();
@@ -2991,8 +3144,42 @@ function drawSurvive() {
   ctx.fillText("🏆 최고 " + svFormatTime(S.best * 60), SW / 2 - 110, 35);
   // 체력 바 (캐릭터 아래)
   drawBar(SW / 2 - 40, H / 2 + 62, 80, 9, player.hp / player.maxHp, "#4cd964");
+  // 경험치 바 (위쪽 정보 바로 아래, 화면 전체 너비)
+  ctx.fillStyle = "rgba(0,0,0,0.55)"; ctx.fillRect(0, 56, SW, 14);
+  ctx.fillStyle = "#5ad1ff"; ctx.fillRect(0, 56, SW * S.xp / svNeedXp(S.level), 14);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 12px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("Lv." + S.level + "  (" + S.xp + " / " + svNeedXp(S.level) + ")", SW / 2, 67);
+  // 보스 체력 바
+  if (S.boss) {
+    const bw = 520, bx = SW / 2 - bw / 2;
+    drawBar(bx, 82, bw, 16, S.boss.hp / S.boss.maxHp, "#ff5a5a");
+    ctx.fillStyle = "#fff"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("👑 보스 " + S.boss.n, SW / 2, 95);
+  }
   // --- 가운데 글씨들 (가운데 칸 기준) ---
   ctx.translate(OFF, 0);
+  if (S.bossWarn > 0 && Math.floor(S.bossWarn / 15) % 2 === 0) {
+    ctx.textAlign = "center"; ctx.font = "bold 44px sans-serif";
+    ctx.lineWidth = 6; ctx.strokeStyle = "#000"; ctx.strokeText("⚠️ 보스 등장!", W / 2, 170);
+    ctx.fillStyle = "#ff5a5a"; ctx.fillText("⚠️ 보스 등장!", W / 2, 170);
+  }
+  if (S.phase === "levelup" && S.cards) {
+    ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(-OFF, 0, SW, H);
+    ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.font = "bold 40px sans-serif";
+    ctx.fillText("⬆ 레벨 업! Lv." + (S.level - S.pendingLevels + 1), W / 2, H / 2 - 160);
+    S.cards.forEach((c, i) => {
+      const r = svCardRect(i), on = S.cardSel === i;
+      ctx.fillStyle = on ? "#7a5232" : "#5b3d22"; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = on ? "#ffe14d" : "#c9954f"; ctx.lineWidth = on ? 5 : 3; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      const img = c.img && IMG.gate[c.img];
+      if (img && img.complete && img.naturalWidth) { ctx.imageSmoothingEnabled = true; ctx.drawImage(img, r.x + r.w / 2 - 60, r.y + 30, 120, 120); }
+      else { ctx.fillStyle = "#fff"; ctx.font = "72px sans-serif"; ctx.fillText(c.icon, r.x + r.w / 2, r.y + 120); }
+      ctx.fillStyle = "#fff"; ctx.font = "bold 20px sans-serif";
+      ctx.fillText(c.name, r.x + r.w / 2, r.y + 190, r.w - 16);
+      ctx.fillStyle = "#ccc"; ctx.font = "14px sans-serif";
+      ctx.fillText((i + 1) + "번 · 눌러서 고르기", r.x + r.w / 2, r.y + 240);
+    });
+  }
   if (S.phase === "countdown" || S.phase === "resume") {
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-OFF, 0, SW, H);
     ctx.textAlign = "center"; ctx.fillStyle = "#fff";
