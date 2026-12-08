@@ -3405,7 +3405,7 @@ function drawSurvive() {
         ctx.fillText("진화: Lv.5 + " + SV_PASSIVES[SV_WEAPONS[c.id].pair].icon + SV_PASSIVES[SV_WEAPONS[c.id].pair].name, r.x + r.w / 2, r.y + r.h - 12); }
       if (c.kind === "p") { const w = Object.keys(SV_WEAPONS).find((id) => SV_WEAPONS[id].pair === c.id);
         ctx.fillStyle = "#c9a4ff"; ctx.font = "12px sans-serif";
-        ctx.fillText(SV_WEAPONS[w].icon + SV_WEAPONS[w].name + "의 진화 짝꿍", r.x + r.w / 2, r.y + r.h - 12); }
+        ctx.fillText(w ? SV_WEAPONS[w].icon + SV_WEAPONS[w].name + "의 진화 짝꿍" : "모든 무기에 도움돼요", r.x + r.w / 2, r.y + r.h - 12); }
     });
   }
   if (S.phase === "countdown" || S.phase === "resume") {
@@ -3439,6 +3439,11 @@ let lastTime = null;
 let timeBank = 0;       // 아직 처리 안 한 시간이 쌓이는 곳
 
 function loop(now) {
+  // 🛟 혹시 오류가 나도 게임이 멈추지 않게: 다음 화면은 무조건 예약해요
+  requestAnimationFrame(loop);
+  try { loopBody(now); } catch (err) { console.error(err); }
+}
+function loopBody(now) {
   if (lastTime === null) lastTime = now;
   // 탭을 잠깐 내렸다 돌아왔을 때 한꺼번에 몰아서 돌지 않게 최대 0.25초까지만
   timeBank += Math.min(now - lastTime, 250);
@@ -3474,7 +3479,6 @@ function loop(now) {
   // 다시 시작 버튼은 포탈 들어가서 게임할 때만 (마을, 게임오버 땐 숨김)
   btnRestart.style.display = (scene === "game" && phase !== "gameover") || (scene === "survive" && S && S.phase !== "over") ? "" : "none";
   btnReset.style.display = scene === "lobby" ? "" : "none";
-  requestAnimationFrame(loop);
 }
 
 resetGame(); // 게임 준비만 해두고, 처음엔 시작 마을에서 출발해요
