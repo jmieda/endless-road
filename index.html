@@ -2836,7 +2836,7 @@ const SV_WEAPONS = {
 const SV_PASSIVES = {
   might:  { icon: "💪", name: "힘",     desc: "모든 무기 공격력 +10%" },
   haste:  { icon: "⏱️", name: "손놀림", desc: "모든 무기 쿨타임 -8%" },
-  wind:   { icon: "💨", name: "바람",   desc: "투사체 속도 +10%" },
+  wind:   { icon: "💨", name: "바람",   desc: "투사체 속도 +10% · 회전 별도 빨라져요" },
   vigor:  { icon: "❤️", name: "체력",   desc: "최대 체력 +20" },
   boots:  { icon: "👟", name: "신발",   desc: "이동속도 +8%" },
   magnet: { icon: "🧲", name: "자석",   desc: "구슬 끌어당기기 +30%" },
@@ -3023,7 +3023,9 @@ function svFormatTime(frames) {
 // 회전 별 수와 반지름
 function svOrbitInfo() {
   const evo = svEvolved("orbit");
-  return { n: evo ? 8 : svW("orbit"), r: evo ? 115 : 90, speed: evo ? 0.085 : 0.055, cd: evo ? 10 : 20 };
+  // 💨 바람, 🐦 파랑새가 있으면 더 빨리 돌아요 (너무 빙글빙글하지 않게 최대 2배)
+  const fast = Math.min(2, svProj());
+  return { n: evo ? 8 : svW("orbit"), r: evo ? 115 : 90, speed: (evo ? 0.085 : 0.055) * fast, cd: evo ? 10 : 20 };
 }
 function svAuraRadius() { return svEvolved("aura") ? 180 : 60 + 14 * svW("aura"); }
 
