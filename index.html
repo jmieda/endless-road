@@ -501,12 +501,13 @@ function updateLobby() {
   if (keys["ArrowRight"] || keys["d"] || keys["D"]) dx += p.speed;
   if (keys["ArrowUp"] || keys["w"] || keys["W"]) dy -= p.speed;
   if (keys["ArrowDown"] || keys["s"] || keys["S"]) dy += p.speed;
+  if (joy.active && joy.mag > 0) { dx = joy.vx * p.speed; dy = joy.vy * p.speed; } // 🕹️ 조이스틱
   // 가로, 세로를 따로 검사해서 벽에 닿아도 옆으로 미끄러지듯 움직여요
   if (dx !== 0 && !feetBlocked(p.x + dx, p.y)) p.x += dx;
   if (dy !== 0 && !feetBlocked(p.x, p.y + dy)) p.y += dy;
   // 옆으로 가면 옆모습, 위로만 가면 뒷모습, 아래로만 가면 앞모습
-  if (dx > 0) p.dir = "right";
-  else if (dx < 0) p.dir = "left";
+  // (조이스틱은 비스듬히 갈 수 있어서 더 많이 가는 쪽으로 얼굴을 돌려요)
+  if (dx !== 0 && Math.abs(dx) >= Math.abs(dy) * 0.8) p.dir = dx > 0 ? "right" : "left";
   else if (dy < 0) p.dir = "back";
   else if (dy > 0) p.dir = "front";
   p.moving = dx !== 0 || dy !== 0;
@@ -608,7 +609,7 @@ function drawLobby() {
   ctx.fillStyle = "#fff";
   ctx.font = "bold 17px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText("↑ ↓ ← → 로 움직여서 포탈로 들어가요!", W / 2, H - 19);
+  ctx.fillText(isTouchScreen() ? "🕹️ 화면을 손가락으로 끌어서 움직여 포탈로 들어가요!" : "↑ ↓ ← → 로 움직여서 포탈로 들어가요!", W / 2, H - 19);
 
   // 위쪽 정보: 돈, 기본 공격력, 최고 기록
   const best = storageGet(BEST_KEY);
@@ -1893,6 +1894,65 @@ btnReset.addEventListener("click", () => {
 const RESTART_BOX = { x: W / 2 - 90, y: H / 2 + 30, w: 180, h: 50 };
 
 // 화면 좌표 → 캔버스 좌표
+// 🕹️ 휴대폰·태블릿 조이스틱: 화면 아무 데나 손가락을 대고 끌면 그 방향으로 움직여요
+const JOY_R = 95;                 // 바깥 동그라미 크기 (이만큼 당기면 최고 속도)
+const JOY_HOME = { x: 200, y: 610 }; // 안 누를 때 희미하게 보이는 자리 (전체 화면 기준)
+const joy = { active: false, id: null, bx: 0, by: 0, kx: 0, ky: 0, vx: 0, vy: 0, mag: 0 };
+const isTouchScreen = () => !matchMedia("(hover: hover) and (pointer: fine)").matches;
+function joyAllowed() { // 지금 조이스틱으로 걸어다닐 수 있는 상황인지
+  if (confirmBox) return false;
+  if (scene === "lobby") return !shop && !hatch && !petWin && !dexWin && flashDir === 0;
+  if (scene === "survive") return !!S && (S.phase === "play" || S.phase === "countdown" || S.phase === "resume");
+  return false;
+}
+function joyRelease() { joy.active = false; joy.id = null; joy.vx = joy.vy = joy.mag = 0; }
+function joyMove(gx, gy) { // gx, gy: 전체 화면 기준 좌표
+  let dx = gx - joy.bx, dy = gy - joy.by;
+  const d = Math.hypot(dx, dy);
+  if (d > JOY_R) { // 너무 멀리 끌면 손가락을 따라 동그라미가 같이 와요
+    joy.bx += dx / d * (d - JOY_R); joy.by += dy / d * (d - JOY_R);
+    dx = gx - joy.bx; dy = gy - joy.by;
+  }
+  joy.kx = gx; joy.ky = gy;
+  const m = Math.min(1, Math.hypot(dx, dy) / JOY_R);
+  if (m < 0.18) { joy.vx = joy.vy = joy.mag = 0; return; } // 살짝 닿은 건 무시
+  joy.vx = dx / JOY_R; joy.vy = dy / JOY_R; joy.mag = m;
+}
+function joyTryStart(e, x, y) { // x, y: 가운데 칸 기준 좌표
+  if (e.pointerType === "mouse" || joy.active || !joyAllowed()) return false;
+  if (scene === "lobby") { // 펫 / 도감 버튼은 그대로 누를 수 있게
+    const inBox = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
+    if (inBox(PET_BTN) || inBox(DEX_BTN)) return false;
+  }
+  joy.active = true; joy.id = e.pointerId;
+  joy.bx = joy.kx = x + OFF; joy.by = joy.ky = y; joy.vx = joy.vy = joy.mag = 0;
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+  return true;
+}
+function drawJoystick() {
+  if (!isTouchScreen()) return;
+  const allowed = joyAllowed();
+  if (!joy.active && !allowed) return;
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); // 전체 화면 기준으로 그려요
+  const bx = joy.active ? joy.bx : JOY_HOME.x, by = joy.active ? joy.by : JOY_HOME.y;
+  const kx = joy.active ? joy.kx : bx, ky = joy.active ? joy.ky : by;
+  ctx.globalAlpha = joy.active ? 1 : 0.55;
+  ctx.beginPath(); ctx.arc(bx, by, JOY_R, 0, Math.PI * 2);
+  ctx.fillStyle = "rgba(20,30,25,0.35)"; ctx.fill();
+  ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.stroke();
+  ctx.beginPath(); ctx.arc(kx, ky, 42, 0, Math.PI * 2);
+  ctx.fillStyle = joy.active ? "rgba(255,255,255,0.8)" : "rgba(255,255,255,0.55)"; ctx.fill();
+  if (!joy.active) { ctx.fillStyle = "rgba(255,255,255,0.9)"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+    ctx.lineWidth = 5; ctx.strokeStyle = "rgba(0,0,0,0.55)"; ctx.strokeText("손가락으로 끌어서 이동", bx, by - JOY_R - 14);
+    ctx.fillText("손가락으로 끌어서 이동", bx, by - JOY_R - 14); }
+  ctx.restore();
+}
+canvas.addEventListener("pointermove", (e) => {
+  if (!joy.active || e.pointerId !== joy.id) return;
+  const pt = canvasPoint(e); joyMove(pt.x + OFF, pt.y);
+});
+canvas.addEventListener("pointerup", (e) => { if (e.pointerId === joy.id) joyRelease(); });
+canvas.addEventListener("pointercancel", (e) => { if (e.pointerId === joy.id) joyRelease(); });
 function canvasPoint(e) {
   const rect = canvas.getBoundingClientRect();
   if (document.body.classList.contains("rot")) {
@@ -1932,6 +1992,7 @@ canvas.addEventListener("pointerdown", (e) => {
   // 화면 크기가 줄어 있을 수 있어서 캔버스 좌표로 바꿔요
   const pt = canvasPoint(e); // 가운데 칸 기준 좌표 (화면을 돌려 놓았어도 맞게 바꿔줘요)
   const x = pt.x, y = pt.y;
+  if (joyTryStart(e, x, y)) return; // 🕹️ 걸어다닐 땐 조이스틱
   if (scene === "survive") { // ⚔️ 서바이벌: 확인 창 / 마을로 가기 버튼
     const inB = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
     if (confirmBox) { for (let i = 0; i < 2; i++) if (inB(confirmButtonRect(i))) answerRestart(i === 0); return; }
@@ -3060,10 +3121,12 @@ function updateSurvive() {
   if (keys.ArrowRight || keys.d || keys.D) dx += 1;
   if (keys.ArrowUp || keys.w || keys.W) dy -= 1;
   if (keys.ArrowDown || keys.s || keys.S) dy += 1;
+  let power = 1;
+  if (joy.active && joy.mag > 0) { dx = joy.vx; dy = joy.vy; power = joy.mag; } // 🕹️ 조이스틱 (살짝 당기면 천천히)
   if (dx || dy) {
-    const len = Math.hypot(dx, dy), sp = SV.moveSpeed * (1 + 0.08 * svP("boots"));
+    const len = Math.hypot(dx, dy), sp = SV.moveSpeed * (1 + 0.08 * svP("boots")) * power;
     S.px += dx / len * sp; S.py += dy / len * sp;
-    S.dir = dx > 0 ? "right" : dx < 0 ? "left" : dy < 0 ? "back" : "front";
+    S.dir = dx !== 0 && Math.abs(dx) >= Math.abs(dy) * 0.8 ? (dx > 0 ? "right" : "left") : dy < 0 ? "back" : "front";
   }
   S.moving = !!(dx || dy);
   walkTick = S.moving ? walkTick + 1 : 0;
@@ -3470,12 +3533,16 @@ function loopBody(now) {
     ctx.fillStyle = "rgba(255,255,255," + flashAlpha + ")";
     ctx.fillRect(-OFF, 0, SW, H);
   }
+  if (joy.active && !joyAllowed()) joyRelease(); // 창이 열리면 조이스틱 놓기
+  drawJoystick();
   // 위/아래 버튼은 시작 마을에서만 보여요
   // 안 쓰는 버튼은 완전히 빼서(display:none) 남은 버튼들이 가운데로 모이게 해요
-  const show = scene !== "game" ? "" : "none"; // 마을과 서바이벌은 상하좌우 이동
+  const show = "none"; // 마을과 서바이벌은 조이스틱으로 움직여서 방향 버튼이 필요 없어요
   document.body.classList.toggle("lobby", scene !== "game"); // 마을/던전마다 버튼 자리가 달라요
   document.getElementById("btnUp").style.display = show;
   document.getElementById("btnDown").style.display = show;
+  document.getElementById("btnLeft").style.display = scene === "game" ? "" : "none";  // ◀ ▶ 는 숲길에서만
+  document.getElementById("btnRight").style.display = scene === "game" ? "" : "none";
   // 다시 시작 버튼은 포탈 들어가서 게임할 때만 (마을, 게임오버 땐 숨김)
   btnRestart.style.display = (scene === "game" && phase !== "gameover") || (scene === "survive" && S && S.phase !== "over") ? "" : "none";
   btnReset.style.display = scene === "lobby" ? "" : "none";
