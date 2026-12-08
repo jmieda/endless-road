@@ -2932,7 +2932,7 @@ const SV_WEAPONS = {
   spear:  { icon: "🔱", name: "빛의 창",    desc: "아무 적에게 꿰뚫는 창 · 레벨마다 +1개", pair: "boots", evo: "🌠 별똥별 창", evoDesc: "더 크고 많은 창이 쉴 새 없이 날아가요" },
   orbit:  { icon: "🌀", name: "회전 별",    desc: "내 주위를 돌며 닿는 적 공격 · 레벨마다 +1개", pair: "haste", evo: "🌟 은하수", evoDesc: "별 8개가 더 빠르게 돌아요" },
   bolt:   { icon: "⚡", name: "번개",       desc: "가끔 아무 적에게 번개 · 레벨마다 +1번", pair: "magnet", evo: "⛈️ 천둥구름", evoDesc: "번개가 쉬지 않고 떨어져요" },
-  aura:   { icon: "🔮", name: "신비한 오라", desc: "주변 적에게 피해 + 느리게 · 레벨마다 넓게", pair: "vigor", evo: "🌌 우주 오라", evoDesc: "아주 넓은 오라 + 더 느리게 + 체력 회복" },
+  aura:   { icon: "🔮", name: "신비한 오라", desc: "주변 적에게 피해 + 느리게 · 레벨마다 넓게", pair: "vigor", evo: "🌌 우주 오라", evoDesc: "아주 넓은 오라 + 더 느리게 + 적이 닿아 있으면 체력 회복" },
 };
 // ✨ 능력 (모든 무기를 강하게)
 const SV_PASSIVES = {
@@ -2948,11 +2948,11 @@ const SV_PASSIVES = {
 const SV_POWER = {
   // 🏹 원거리
   fire: 0.8,  fireEvo: 1.1,   // 🔥 파이어볼 / 🌋 메테오
-  spear: 0.8, spearEvo: 1.1,  // 🔱 빛의 창 / 🌠 별똥별 창
+  spear: 0.7, spearEvo: 1.0,  // 🔱 빛의 창 / 🌠 별똥별 창 (여러 마리를 꿰뚫어서 조금 약하게)
   bolt: 1.2,                  // ⚡ 번개 (주변까지 펑)
   // ⚔️ 근거리
-  laser: 1.4, laserEvo: 1.9,  // 🗡️ 레이저 소드 / 🌪️ 회오리 소드
-  orbit: 0.9,                 // 🌀 회전 별 (닿을 때마다)
+  laser: 1.6, laserEvo: 2.3,  // 🗡️ 레이저 소드 / 🌪️ 회오리 소드
+  orbit: 0.8,                 // 🌀 회전 별 (닿을 때마다)
   aura: 0.42, auraEvo: 0.58,  // 🔮 신비한 오라 (계속)
 };
 function svW(id) { return S.weapons[id] || 0; }                       // 무기 레벨 (없으면 0)
@@ -3152,13 +3152,13 @@ function svOrbitInfo() {
   const fast = Math.min(2, svProj());
   return { n: evo ? 8 : svW("orbit"), r: evo ? 115 : 90, speed: (evo ? 0.085 : 0.055) * fast, cd: evo ? 10 : 20 };
 }
-function svAuraRadius() { return svEvolved("aura") ? 180 : 60 + 14 * svW("aura"); }
-function svAuraSlow() { return svEvolved("aura") ? 0.45 : 0.65; } // 오라 안 적의 속도 (0.65 = 35% 느려짐)
+function svAuraRadius() { return svEvolved("aura") ? 160 : 60 + 14 * svW("aura"); }
+function svAuraSlow() { return svEvolved("aura") ? 0.6 : 0.7; } // 오라 안 적의 속도 (0.7 = 30% 느려짐, 진화하면 40%)
 // 🗡️ 레이저 소드: 길이, 훑는 각도, 쉬는 시간
 function svLaserInfo() {
   const lv = svW("laser"), evo = svEvolved("laser");
   return { len: evo ? 270 : 160 + 22 * lv, arc: evo ? Math.PI * 2 : (90 + 15 * lv) * Math.PI / 180,
-    dur: Math.max(8, Math.round((evo ? 26 : 16) / Math.min(2, svProj()))), cd: evo ? 55 : 95 - 6 * lv, dmg: evo ? SV_POWER.laserEvo : SV_POWER.laser };
+    dur: Math.max(8, Math.round((evo ? 26 : 16) / Math.min(2, svProj()))), cd: evo ? 45 : 95 - 6 * lv, dmg: evo ? SV_POWER.laserEvo : SV_POWER.laser };
 }
 function svAngleDiff(a) { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; } // 0 ~ 한 바퀴로 맞춰요
 
@@ -3222,14 +3222,14 @@ function svFireWeapons() {
     if (T.spear <= 0) {
       const evo = svEvolved("spear");
       const onScreen = svTargets().filter((e) => e.hp > 0 && Math.abs(e.x - S.px) < SW / 2 && Math.abs(e.y - S.py) < H / 2);
-      const n = svW("spear") + (evo ? 3 : 0);
+      const n = svW("spear") + (evo ? 2 : 0);
       for (let i = 0; i < n && onScreen.length; i++) {
         const e = onScreen[Math.floor(Math.random() * onScreen.length)];
         const a = Math.atan2(e.y - S.py, e.x - S.px), sp = 10 * svProj();
         S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: evo ? 12 : 9, spear: true, big: evo,
           damage: svDmg(evo ? SV_POWER.spearEvo : SV_POWER.spear), life: 110, pierce: true, hitIds: new Set() });
       }
-      T.spear = svCd(evo ? 45 : 80);
+      T.spear = svCd(evo ? 55 : 80);
     }
   }
   // ⚡ 번개 / ⛈️ 천둥구름: 화면 안의 아무 적에게
@@ -3241,19 +3241,28 @@ function svFireWeapons() {
       const n = evo ? 3 : svW("bolt");
       for (let i = 0; i < n && onScreen.length; i++) {
         const e = onScreen.splice(Math.floor(Math.random() * onScreen.length), 1)[0];
-        svSplash(e.x, e.y, evo ? 70 : 40, svDmg(SV_POWER.bolt));
+        svSplash(e.x, e.y, evo ? 70 : 50, svDmg(SV_POWER.bolt));
         S.bolts.push({ x: e.x, y: e.y, life: 12, big: evo });
       }
-      T.bolt = svCd(evo ? 30 : 100);
+      T.bolt = svCd(evo ? 30 : 80);
     }
   }
   // 🔮 신비한 오라 / 🌌 우주 오라 (안에 들어온 적은 느려져요)
   if (svW("aura") > 0) {
+    // 🌌 우주 오라: 오라 안에 적이 있을 때만 1초에 체력 1씩 회복
+    if (svEvolved("aura")) {
+      S.auraHeal = (S.auraHeal || 0) + 1;
+      if (S.auraHeal >= 60) {
+        S.auraHeal = 0;
+        const r = svAuraRadius();
+        if (svTargets().some((e) => e.hp > 0 && Math.hypot(e.x - S.px, e.y - S.py - 10) < r + e.r))
+          player.hp = Math.min(player.maxHp, player.hp + 1);
+      }
+    }
     T.aura--;
     if (T.aura <= 0) {
       const evo = svEvolved("aura");
       svSplash(S.px, S.py + 10, svAuraRadius(), svDmg(evo ? SV_POWER.auraEvo : SV_POWER.aura));
-      if (evo) player.hp = Math.min(player.maxHp, player.hp + 1); // 우주 오라: 조금씩 회복
       T.aura = svCd(evo ? 20 : 30);
     }
   }
