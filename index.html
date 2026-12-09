@@ -2854,6 +2854,24 @@ function svEvolved(id) { return !!S.evolved[id]; }
 
 const SURVIVE_BEST_KEY = "endlessRoad_survive_best_v1";
 const fieldTile = loadImg("field_tile.png");
+// 🖍️ 적 그림에 진한 테두리를 둘러서 잘 보이게 (한 번만 만들어 두고 계속 써요)
+const outlineCache = new Map();
+function outlined(img) {
+  if (!img.complete || !img.naturalWidth) return img;
+  let c = outlineCache.get(img);
+  if (c) return c;
+  const iw = img.naturalWidth, ih = img.naturalHeight, t = Math.max(3, Math.round(iw * 0.035)); // 테두리 두께
+  const sil = document.createElement("canvas"); sil.width = iw; sil.height = ih; // 까만 그림자 모양
+  const sx = sil.getContext("2d"); sx.drawImage(img, 0, 0);
+  sx.globalCompositeOperation = "source-in"; sx.fillStyle = "#2a1a3a"; sx.fillRect(0, 0, iw, ih);
+  c = document.createElement("canvas"); c.width = iw + t * 2; c.height = ih + t * 2;
+  const cx = c.getContext("2d");
+  for (let a = 0; a < 16; a++) cx.drawImage(sil, t + Math.cos(a * Math.PI / 8) * t, t + Math.sin(a * Math.PI / 8) * t);
+  cx.drawImage(img, t, t);
+  c.complete = true; c.naturalWidth = c.width; c.naturalHeight = c.height; // drawSprite가 그림처럼 쓸 수 있게
+  outlineCache.set(img, c);
+  return c;
+}
 let S = null; // 서바이벌 한 판의 상태
 function svMinutes() { return S.time / 3600; } // 지금까지 버틴 시간 (분, 소수)
 function startSurvive() {
@@ -3386,6 +3404,8 @@ function drawSurvive() {
     ctx.imageSmoothingEnabled = true;
     for (let y = oy; y < H; y += th) for (let x = ox; x < SW; x += tw) ctx.drawImage(fieldTile, x, y);
   } else { ctx.fillStyle = "#8fd14f"; ctx.fillRect(0, 0, SW, H); }
+  // 풀밭을 살짝 어둡게 해서 노란 별 적이 잘 보이게
+  ctx.fillStyle = "rgba(10,50,25,0.38)"; ctx.fillRect(0, 0, SW, H);
   // 🔮 오라 (바닥에)
   if (svW("aura") > 0) {
     const evo = svEvolved("aura"), r = svAuraRadius(), pulse = 0.5 + 0.5 * Math.sin(S.time * 0.1);
@@ -3416,7 +3436,9 @@ function drawSurvive() {
     ctx.beginPath(); ctx.ellipse(x, y + e.r * 0.95, e.r * 0.8, e.r * 0.25, 0, 0, Math.PI * 2); ctx.fill();
     ctx.globalAlpha = 1;
     const img = e.green ? (e.flash > 0 ? IMG.enemyGreenFlash : IMG.enemyGreen) : (e.flash > 0 ? IMG.enemyFlash : IMG.enemy);
-    drawSprite(img, x, y, e.r * 2.4);
+    ctx.fillStyle = "rgba(0,0,0,0.28)"; // 발밑 그림자
+    ctx.beginPath(); ctx.ellipse(x, y + e.r * 1.05, e.r * 0.85, e.r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+    drawSprite(outlined(img), x, y, e.r * 2.55);
     if (e.slow) { // 🔮 느려진 적: 보라색 반짝이
       ctx.strokeStyle = "rgba(200,140,255,0.8)"; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.ellipse(x, y + e.r * 0.95, e.r * 0.9, e.r * 0.3, 0, 0, Math.PI * 2); ctx.stroke();
@@ -3438,7 +3460,7 @@ function drawSurvive() {
       ctx.restore();
       shake = Math.sin(D.t * 2.3) * 4;
     }
-    drawSprite(B.flash > 0 ? IMG.bossFlashes[B.kind] : IMG.bosses[B.kind], x + shake, y, B.r * 2.4);
+    drawSprite(outlined(B.flash > 0 ? IMG.bossFlashes[B.kind] : IMG.bosses[B.kind]), x + shake, y, B.r * 2.55);
   }
   // 나
   const blink = S.hurt > 0 && Math.floor(S.hurt / 4) % 2 === 0;
