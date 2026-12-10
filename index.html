@@ -836,9 +836,9 @@ const PET_VIEWS = {
   dragon: petViews("dragon", [0.947, 0.895, 0.869]),
   rhino:  petViews("rhino",  [0.967, 0.91, 0.862]),
   ferret: petViews("ferret", [0.988, 0.899, 0.869]),
-  bird:   petViews("bird",   [0.98, 0.877, 0.862]),
+  bird:   petViews("unicorn", [0.98, 0.888, 0.883]), // 🦄 유니콘 (예전 파랑새 자리: 저장 이름은 그대로 bird)
 };
-const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐢", rhino: "🦏", cat: "🐱", dragon: "🐲", ferret: "🤍", bird: "🐦" };
+const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐢", rhino: "🦏", cat: "🐱", dragon: "🐲", ferret: "🤍", bird: "🦄" };
 const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 48, rhino: 62, cat: 64, dragon: 66, ferret: 62, bird: 64 }; // 레벨 글씨를 머리 위 어디에 쓸지
 const RABBIT = { frames: 4, h: 64 }; // 옆모습 기준 화면 키 (클수록 펫이 커져요)
 // (x, y) = 발밑, flipRight = 오른쪽을 보게 뒤집기, frame = 몇 번째 그림, view = "side" / "front" / "back"
@@ -905,7 +905,7 @@ const PETS = [ // 펫 목록
     ability: (lv) => "🛡️ 방어력 +" + Math.round(turtleDefense(lv) * 100) + "%" },
   { kind: "rhino", name: "코뿔소", level: () => wallet.rhinoLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "❤️ 최대 체력 +" + lv * RHINO_HP_PER_LV },
-  { kind: "bird", name: "파랑새", level: () => wallet.birdLevel, get max() { return PET_WEAPON_MAX; },
+  { kind: "bird", name: "유니콘", level: () => wallet.birdLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("bird", lv) },
   { kind: "cat", name: "고양이", level: () => wallet.catLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("cat", lv) },
@@ -1139,7 +1139,7 @@ function drawHatchWindow() {
   ctx.font = "bold 16px sans-serif";
   ctx.fillText(hatch.result || hatch.msg || (hatch.anim > 0 ? "두근두근…" : "알 1개 + " + HATCH_PRICE + "원으로 부화시켜요"), W / 2, py + 300);
   ctx.fillStyle = "#ddd"; ctx.font = "13px sans-serif";
-  ctx.fillText("💰 6%  🐰 · 🦊 · 🐢 · 🦏 각 16%  🐦 10%  🐱 8%  🐲 7%  🤍 5%", W / 2, py + 328);
+  ctx.fillText("💰 6%  🐰 · 🦊 · 🐢 · 🦏 각 16%  🦄 10%  🐱 8%  🐲 7%  🤍 5%", W / 2, py + 328);
   ctx.fillText("같은 펫이 또 나오면 강화돼요!", W / 2, py + 348);
   // 버튼
   const labels = ["🥚 부화하기 (" + HATCH_PRICE + "원)", "🚪 나가기"];
@@ -3116,7 +3116,7 @@ function svFormatTime(frames) {
 // 회전 별 수와 반지름
 function svOrbitInfo() {
   const evo = svEvolved("orbit");
-  // 💨 바람, 🐦 파랑새가 있으면 더 빨리 돌아요 (너무 빙글빙글하지 않게 최대 2배)
+  // 💨 바람이 있으면 더 빨리 돌아요 (너무 빙글빙글하지 않게 최대 2배)
   const fast = Math.min(2, svProj());
   return { n: evo ? 8 : svW("orbit"), r: evo ? 115 : 90, speed: (evo ? 0.085 : 0.055) * fast, cd: evo ? 10 : 20 };
 }
