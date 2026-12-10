@@ -891,13 +891,14 @@ function petCloseRect() { return { x: W / 2 - 80, y: 626, w: 160, h: 44 }; }
 const PET_WEAPON = { ferret: "laser", bird: "spear", dragon: "bolt", cat: "orbit", fox: "aura" };
 const PET_WEAPON_MAX = 5;      // 무기 펫은 최대 5레벨
 const PET_WEAPON_STEP = 0.03;  // 레벨마다 +3% (최대 +15%)
+const RABBIT_LUCK_PER_LV = 0.07; // 🐰 토끼 🍀 행운: 레벨업 카드가 4장 나올 확률 +7% (최대 Lv.5 → 35%)
 function petWeaponText(kind, lv) {
   const w = SV_WEAPONS[PET_WEAPON[kind]];
   return w.icon + " " + w.name + " 열림 +" + Math.round(Math.min(PET_WEAPON_MAX, lv) * PET_WEAPON_STEP * 100) + "%"; // +%: 그 무기 공격력·빈도
 }
 const PETS = [ // 펫 목록
-  { kind: "rabbit", name: "토끼", level: () => wallet.petLevel,
-    ability: (lv) => "⚔️ 공격력 +" + lv * PET_ATTACK_PER_LV },
+  { kind: "rabbit", name: "토끼", level: () => wallet.petLevel, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => "🍀 카드 4장 확률 " + Math.round(Math.min(5, lv) * RABBIT_LUCK_PER_LV * 100) + "%" },
   { kind: "fox", name: "여우", level: () => wallet.foxLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("fox", lv) },
   { kind: "turtle", name: "거북이", level: () => wallet.turtleLevel,
@@ -1203,7 +1204,7 @@ function storageSet(key, value) {
 // 지갑: 가진 돈과 상점에서 영구로 올린 공격력
 const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
 const wallet = Object.assign({}, WALLET_START, storageGet(SAVE_KEY) || {});
-for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
+for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
 
 // 상점에서 산 것이 반영된 "시작 능력치"
 function startAttack() { return PLAYER_ATTACK + wallet.bonusAttack + petAttack(); }
@@ -1225,7 +1226,7 @@ const EGG_MAX = 0.90;       // 최대 90%
 function eggChance(round) { return Math.min(EGG_MAX, EGG_BASE + EGG_STEP * (round - 1)); }
 const HATCH_PRICE = 100;    // 부화 비용
 const PET_ATTACK_PER_LV = 10; // 토끼 레벨마다 공격력 +10 (중복 알 → 레벨업)
-function petAttack() { return wallet.petLevel * PET_ATTACK_PER_LV; }
+function petAttack() { return 0; } // 🐰 토끼는 이제 공격력 대신 🍀 행운을 줘요
 const FOX_FIRE_RATE = 0.95; // 🦊 여우 레벨마다 공격빈도 +5% (기다리는 시간 x0.95)
 function foxFirePercent(lv) { return Math.round((1 / Math.pow(FOX_FIRE_RATE, lv) - 1) * 100); } // 공격빈도 몇 % 올랐는지
 // 🥚 알 부화 결과 확률 (합계 100)
@@ -1786,7 +1787,7 @@ document.addEventListener("keydown", (e) => {
     if (["ArrowLeft", "a", "A"].includes(e.key)) S.cardSel = (S.cardSel + S.cards.length - 1) % S.cards.length;
     if (["ArrowRight", "d", "D"].includes(e.key)) S.cardSel = (S.cardSel + 1) % S.cards.length;
     if (e.key === "Enter" || e.key === " ") svPickCard(S.cardSel);
-    if (["1", "2", "3"].includes(e.key)) svPickCard(Number(e.key) - 1);
+    if (["1", "2", "3", "4"].includes(e.key)) svPickCard(Number(e.key) - 1);
     return;
   }
   if ((e.key === "r" || e.key === "R") && scene === "survive") {
@@ -3023,7 +3024,10 @@ function svCardPool() {
 function svOpenCards() {
   const pool = svCardPool();
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  S.cards = pool.slice(0, 3);
+  // 🍀 토끼 행운: 가끔 카드가 4장!
+  const lucky = pool.length >= 4 && Math.random() < Math.min(5, wallet.petLevel) * RABBIT_LUCK_PER_LV;
+  S.cards = pool.slice(0, lucky ? 4 : 3);
+  S.lucky = lucky;
   // 더 고를 게 없으면 회복 / 돈 카드
   if (S.cards.length === 0) S.cards = [{ kind: "heal" }, { kind: "coin" }];
   S.cardSel = 0;
@@ -3687,6 +3691,7 @@ function drawSurvive() {
     ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.fillRect(-OFF, 0, SW, H);
     ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.font = "bold 40px sans-serif";
     ctx.fillText("⬆ 레벨 업! Lv." + (S.level - S.pendingLevels + 1), W / 2, H / 2 - 160);
+    if (S.lucky) { ctx.fillStyle = "#7dff8a"; ctx.font = "bold 22px sans-serif"; ctx.fillText("🍀 행운! 카드 4장 🐰", W / 2, H / 2 - 132); }
     S.cards.forEach((c, i) => {
       const r = svCardRect(i), on = S.cardSel === i, info = svCardInfo(c);
       const isW = c.kind === "w";
