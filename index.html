@@ -903,7 +903,7 @@ const PETS = [ // 펫 목록
     ability: (lv) => petWeaponText("fox", lv) },
   { kind: "turtle", name: "거북이", level: () => wallet.turtleLevel,
     ability: (lv) => "🛡️ 방어력 +" + Math.round(turtleDefense(lv) * 100) + "%" },
-  { kind: "rhino", name: "코뿔소", level: () => wallet.rhinoLevel,
+  { kind: "rhino", name: "코뿔소", level: () => wallet.rhinoLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "❤️ 최대 체력 +" + lv * RHINO_HP_PER_LV },
   { kind: "bird", name: "파랑새", level: () => wallet.birdLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("bird", lv) },
@@ -1204,7 +1204,7 @@ function storageSet(key, value) {
 // 지갑: 가진 돈과 상점에서 영구로 올린 공격력
 const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
 const wallet = Object.assign({}, WALLET_START, storageGet(SAVE_KEY) || {});
-for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
+for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel", "rhinoLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
 
 // 상점에서 산 것이 반영된 "시작 능력치"
 function startAttack() { return PLAYER_ATTACK + wallet.bonusAttack + petAttack(); }
