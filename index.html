@@ -2986,7 +2986,10 @@ function svSpawnEnemy() {
   const a = Math.random() * Math.PI * 2;
   const dist = Math.hypot(SW, H) / 2 + 60;
   const m = svMinutes();
-  const green = S.time / 60 >= SV.greenFrom && Math.random() < 0.25;
+  // 🟢 초록 별(총 쏘는 적)은 한꺼번에 너무 많지 않게: 1분 3마리 → 1분마다 +1마리, 최대 8마리
+  const greenMax = Math.min(8, 2 + Math.floor(m));
+  const greenNow = S.enemies.reduce((n, e) => n + (e.green ? 1 : 0), 0);
+  const green = S.time / 60 >= SV.greenFrom && greenNow < greenMax && Math.random() < 0.25;
   const hp = Math.round(SV.enemyHp * Math.pow(SV.enemyHpGrow, m));
   S.enemies.push({
     x: S.px + Math.cos(a) * dist, y: S.py + Math.sin(a) * dist, r: 26,
