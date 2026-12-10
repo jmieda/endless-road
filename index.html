@@ -901,7 +901,7 @@ const PETS = [ // 펫 목록
     ability: (lv) => "🍀 카드 4장 확률 " + Math.round(Math.min(5, lv) * RABBIT_LUCK_PER_LV * 100) + "%" },
   { kind: "fox", name: "여우", level: () => wallet.foxLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("fox", lv) },
-  { kind: "turtle", name: "거북이", level: () => wallet.turtleLevel,
+  { kind: "turtle", name: "거북이", level: () => wallet.turtleLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "🛡️ 방어력 +" + Math.round(turtleDefense(lv) * 100) + "%" },
   { kind: "rhino", name: "코뿔소", level: () => wallet.rhinoLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "❤️ 최대 체력 +" + lv * RHINO_HP_PER_LV },
@@ -1204,7 +1204,7 @@ function storageSet(key, value) {
 // 지갑: 가진 돈과 상점에서 영구로 올린 공격력
 const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
 const wallet = Object.assign({}, WALLET_START, storageGet(SAVE_KEY) || {});
-for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel", "rhinoLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
+for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel", "rhinoLevel", "turtleLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
 
 // 상점에서 산 것이 반영된 "시작 능력치"
 function startAttack() { return PLAYER_ATTACK + wallet.bonusAttack + petAttack(); }
@@ -1231,7 +1231,7 @@ const FOX_FIRE_RATE = 0.95; // 🦊 여우 레벨마다 공격빈도 +5% (기다
 function foxFirePercent(lv) { return Math.round((1 / Math.pow(FOX_FIRE_RATE, lv) - 1) * 100); } // 공격빈도 몇 % 올랐는지
 // 🥚 알 부화 결과 확률 (합계 100)
 const TURTLE_DEF_PER_LV = 0.10; // 🐢 거북이 레벨마다 방어력 +10% (방어력은 최대 70%까지)
-function turtleDefense(lv) { return lv * TURTLE_DEF_PER_LV; }
+function turtleDefense(lv) { return Math.min(5, lv) * TURTLE_DEF_PER_LV; } // 최대 Lv.5 → 50%
 const CAT_MONEY_PER_LV = 0.2; // 🐱 고양이 레벨마다 적·보스한테서 얻는 돈 +20%
 function catMoneyMul() { return 1 + wallet.catLevel * CAT_MONEY_PER_LV; }
 const DRAGON_MAX = 5;         // 🐲 아기드래곤은 최대 5레벨 (레벨마다 파이어볼 +1, 아주 세서 희귀해요)
