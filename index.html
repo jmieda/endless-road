@@ -707,7 +707,7 @@ function drawLobby() {
       ctx.textAlign = "center";
       const cx = SHOP_VIEW.x + SHOP_VIEW.w / 2, cy = SHOP_VIEW.y + SHOP_VIEW.h / 2;
       ctx.font = "40px sans-serif"; ctx.fillStyle = "#fff";
-      ctx.fillText("🐰🦊🐢🦏🐱🐲", cx, cy - 50);
+      ctx.fillText("🐰🦊🐢🦏🐹🦄🐲", cx, cy - 50);
       ctx.fillStyle = "#ffe14d"; ctx.font = "bold 18px sans-serif";
       ctx.fillText("능력 강화는 이제 펫으로!", cx, cy);
       ctx.fillStyle = "#fff"; ctx.font = "14px sans-serif";
@@ -832,14 +832,14 @@ const PET_VIEWS = {
   rabbit: RABBIT_VIEWS,
   fox:    petViews("fox",    [0.951, 0.91, 0.891]),
   turtle: petViews("turtle", [0.719, 0.685, 0.679]), // 거북이는 조금 작게
-  cat:    petViews("cat",    [0.959, 0.93, 0.876]),
+  cat:    petViews("hamster", [0.917 * 0.7, 0.899 * 0.7, 0.859 * 0.7]), // 🐹 햄스터 (예전 고양이 자리, 다른 펫보다 작게 0.7배)
   dragon: petViews("dragon", [0.947, 0.895, 0.869]),
   rhino:  petViews("rhino",  [0.967, 0.91, 0.862]),
   ferret: petViews("ferret", [0.988, 0.899, 0.869]),
   bird:   petViews("unicorn", [0.98, 0.888, 0.883]), // 🦄 유니콘 (예전 파랑새 자리: 저장 이름은 그대로 bird)
 };
-const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐢", rhino: "🦏", cat: "🐱", dragon: "🐲", ferret: "🤍", bird: "🦄" };
-const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 48, rhino: 62, cat: 64, dragon: 66, ferret: 62, bird: 64 }; // 레벨 글씨를 머리 위 어디에 쓸지
+const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐢", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦄" };
+const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 48, rhino: 62, cat: 46, dragon: 66, ferret: 62, bird: 64 }; // 레벨 글씨를 머리 위 어디에 쓸지
 const RABBIT = { frames: 4, h: 64 }; // 옆모습 기준 화면 키 (클수록 펫이 커져요)
 // (x, y) = 발밑, flipRight = 오른쪽을 보게 뒤집기, frame = 몇 번째 그림, view = "side" / "front" / "back"
 function drawAnimal(kind, x, y, h, frame, flipRight, view) {
@@ -907,7 +907,7 @@ const PETS = [ // 펫 목록
     ability: (lv) => "❤️ 최대 체력 +" + lv * RHINO_HP_PER_LV },
   { kind: "bird", name: "유니콘", level: () => wallet.birdLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("bird", lv) },
-  { kind: "cat", name: "고양이", level: () => wallet.catLevel, get max() { return PET_WEAPON_MAX; },
+  { kind: "cat", name: "햄스터", level: () => wallet.catLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("cat", lv) },
   { kind: "dragon", name: "아기드래곤", level: () => wallet.dragonLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("dragon", lv) },
@@ -1139,7 +1139,7 @@ function drawHatchWindow() {
   ctx.font = "bold 16px sans-serif";
   ctx.fillText(hatch.result || hatch.msg || (hatch.anim > 0 ? "두근두근…" : "알 1개 + " + HATCH_PRICE + "원으로 부화시켜요"), W / 2, py + 300);
   ctx.fillStyle = "#ddd"; ctx.font = "13px sans-serif";
-  ctx.fillText("💰 6%  🐰 · 🦊 · 🐢 · 🦏 각 16%  🦄 10%  🐱 8%  🐲 7%  🤍 5%", W / 2, py + 328);
+  ctx.fillText("💰 6%  🐰 · 🦊 · 🐢 · 🦏 각 16%  🦄 10%  🐹 8%  🐲 7%  🤍 5%", W / 2, py + 328);
   ctx.fillText("같은 펫이 또 나오면 강화돼요!", W / 2, py + 348);
   // 버튼
   const labels = ["🥚 부화하기 (" + HATCH_PRICE + "원)", "🚪 나가기"];
