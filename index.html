@@ -609,7 +609,8 @@ function drawLobby() {
   ctx.fillRect(-OFF, 0, SW, 56);
   ctx.fillStyle = "#ffe14d";
   ctx.font = "bold 13px sans-serif";
-  ctx.fillText("💰 " + wallet.money + "원   ❤️ " + startMaxHp() + "   ⚔️ " + startAttack() + "   🛡️ " + Math.round(startDefense() * 100) + "%   ⚡ " + (60 / startFireDelay()).toFixed(1) + "번   💨 x" + startSpeedMul().toFixed(1) + "   ✨ " + startShots() + "   🎯 " + startHoming(), W / 2, 23);
+  ctx.fillText("💰 " + wallet.money + "원   ❤️ " + startMaxHp() + "   ⚔️ " + startAttack() + "   🛡️ " + Math.round(startDefense() * 100) + "%   🗡️ 열린 무기 " +
+    Object.keys(SV_WEAPONS).filter(svUnlocked).map((id) => SV_WEAPONS[id].icon).join(""), W / 2, 23);
   ctx.fillStyle = "#fff";
   ctx.font = "14px sans-serif";
   let line2 = "🥚 알 " + wallet.eggs + "개";
@@ -885,23 +886,32 @@ let dexWin = false; // 📖 펫 도감 창이 열려 있는지
 const DEX_BTN = { x: W + OFF - 128, y: 106, w: 108, h: 34 };     // 나의 펫 버튼 바로 아래
 const PET_BTN = { x: W + OFF - 128, y: 64, w: 108, h: 34 };     // 마을 오른쪽 위 버튼
 function petCloseRect() { return { x: W / 2 - 80, y: 626, w: 160, h: 44 }; }
+// 🐾 무기 펫: 만나면 그 무기가 열리고(서바이벌 시작 무기로 고를 수 있어요),
+//    또 만나면 그 무기 공격력·공격 빈도가 아주 조금씩 올라가요 (게임 안 능력이 훨씬 더 커요)
+const PET_WEAPON = { ferret: "laser", bird: "spear", dragon: "bolt", cat: "orbit", fox: "aura" };
+const PET_WEAPON_MAX = 5;      // 무기 펫은 최대 5레벨
+const PET_WEAPON_STEP = 0.03;  // 레벨마다 +3% (최대 +15%)
+function petWeaponText(kind, lv) {
+  const w = SV_WEAPONS[PET_WEAPON[kind]];
+  return w.icon + " " + w.name + " 열림 +" + Math.round(Math.min(PET_WEAPON_MAX, lv) * PET_WEAPON_STEP * 100) + "%"; // +%: 그 무기 공격력·빈도
+}
 const PETS = [ // 펫 목록
   { kind: "rabbit", name: "토끼", level: () => wallet.petLevel,
     ability: (lv) => "⚔️ 공격력 +" + lv * PET_ATTACK_PER_LV },
-  { kind: "fox", name: "여우", level: () => wallet.foxLevel,
-    ability: (lv) => "⚡ 공격빈도 +" + foxFirePercent(lv) + "%" },
+  { kind: "fox", name: "여우", level: () => wallet.foxLevel, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => petWeaponText("fox", lv) },
   { kind: "turtle", name: "거북이", level: () => wallet.turtleLevel,
     ability: (lv) => "🛡️ 방어력 +" + Math.round(turtleDefense(lv) * 100) + "%" },
   { kind: "rhino", name: "코뿔소", level: () => wallet.rhinoLevel,
     ability: (lv) => "❤️ 최대 체력 +" + lv * RHINO_HP_PER_LV },
-  { kind: "bird", name: "파랑새", level: () => wallet.birdLevel,
-    ability: (lv) => "💨 투사체·회전 속도 +" + Math.round(lv * BIRD_SPEED_PER_LV * 100) + "%" },
-  { kind: "cat", name: "고양이", level: () => wallet.catLevel,
-    ability: (lv) => "💰 얻는 돈 +" + Math.round(lv * CAT_MONEY_PER_LV * 100) + "%" },
-  { kind: "dragon", name: "아기드래곤", level: () => wallet.dragonLevel, get max() { return DRAGON_MAX; },
-    ability: (lv) => "🔥 파이어볼 +" + lv },
-  { kind: "ferret", name: "흰족제비", level: () => wallet.ferretLevel, get max() { return FERRET_MAX; },
-    ability: (lv) => "🗡️ 레이저 소드 Lv." + Math.min(5, lv) + "로 시작" },
+  { kind: "bird", name: "파랑새", level: () => wallet.birdLevel, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => petWeaponText("bird", lv) },
+  { kind: "cat", name: "고양이", level: () => wallet.catLevel, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => petWeaponText("cat", lv) },
+  { kind: "dragon", name: "아기드래곤", level: () => wallet.dragonLevel, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => petWeaponText("dragon", lv) },
+  { kind: "ferret", name: "흰족제비", level: () => wallet.ferretLevel, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => petWeaponText("ferret", lv) },
 ];
 function drawPetButton() {
   if (shop || hatch || petWin || dexWin) return;
@@ -1018,7 +1028,7 @@ function drawPetWindow() {
     ctx.textAlign = "center";
     ctx.fillStyle = "#ffe14d"; ctx.font = "bold 14px sans-serif";
     const sum = owned.map((pt) => pt.ability(pt.level())).join("  ");
-    ctx.fillText("펫 능력 합계 (같은 펫이 또 나오면 강화돼요)", W / 2, py + 488);
+    ctx.fillText("펫 능력 합계 (같은 펫이 또 나오면 강화 · 무기 펫 +%는 그 무기 공격력과 공격 빈도)", W / 2, py + 488);
     ctx.font = "bold 12px sans-serif";
     ctx.fillText(sum, W / 2, py + 510, pw - 30); // 펫이 많아도 창 안에 들어가게
   }
@@ -1193,6 +1203,7 @@ function storageSet(key, value) {
 // 지갑: 가진 돈과 상점에서 영구로 올린 공격력
 const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
 const wallet = Object.assign({}, WALLET_START, storageGet(SAVE_KEY) || {});
+for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
 
 // 상점에서 산 것이 반영된 "시작 능력치"
 function startAttack() { return PLAYER_ATTACK + wallet.bonusAttack + petAttack(); }
@@ -1449,7 +1460,11 @@ function confirmButtonRect(i) {
   return { x: W / 2 - w - gap / 2 + i * (w + gap), y: H / 2 + 20, w: w, h: h };
 }
 function askRestart() {
-  if (scene === "survive") { if (S.phase === "over") return; confirmBox = { sel: 1, kind: "restart" }; return; }
+  if (scene === "survive") {
+    if (S.phase === "over") return;
+    if (S.phase === "choose") { goToVillage(); return; } // 아직 시작 전이라 잃을 게 없어요
+    confirmBox = { sel: 1, kind: "restart" }; return;
+  }
   if (scene !== "game" || phase === "gameover") return;
   confirmBox = { sel: 1, kind: "restart" }; // 실수로 누를 수 있으니 처음엔 "아니오"에 맞춰 둬요
 }
@@ -1758,6 +1773,14 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   // R 키: 게임 중엔 다시 시작 확인, 죽었을 땐 마을로
+  if (scene === "survive" && S && S.phase === "choose") { // ⚔️ 시작 무기 고르기
+    if (["ArrowLeft", "a", "A"].includes(e.key)) svChooseMove(-1);
+    if (["ArrowRight", "d", "D"].includes(e.key)) svChooseMove(1);
+    if (e.key === "Enter" || e.key === " ") svChoose(S.chooseSel);
+    if (["1", "2", "3", "4", "5", "6"].includes(e.key)) svChoose(Number(e.key) - 1);
+    if (e.key.startsWith("Arrow")) e.preventDefault();
+    return;
+  }
   if (scene === "survive" && S && S.phase === "levelup") { // 🎴 레벨업 카드 고르기
     if (["ArrowLeft", "a", "A"].includes(e.key)) S.cardSel = (S.cardSel + S.cards.length - 1) % S.cards.length;
     if (["ArrowRight", "d", "D"].includes(e.key)) S.cardSel = (S.cardSel + 1) % S.cards.length;
@@ -1990,6 +2013,9 @@ canvas.addEventListener("pointerdown", (e) => {
     if (S.phase === "over" && inB(RESTART_BOX)) goToVillage();
     if (S.phase === "levelup" && S.cards) {
       for (let i = 0; i < S.cards.length; i++) if (inB(svCardRect(i))) { svPickCard(i); break; }
+    }
+    if (S.phase === "choose") {
+      for (let i = 0; i < Object.keys(SV_WEAPONS).length; i++) if (inB(svChooseRect(i))) { S.chooseSel = svUnlocked(Object.keys(SV_WEAPONS)[i]) ? i : S.chooseSel; svChoose(i); break; }
     }
     return;
   }
@@ -2847,8 +2873,9 @@ const SV_POWER = {
 };
 function svW(id) { return S.weapons[id] || 0; }                       // 무기 레벨 (없으면 0)
 function svP(id) { return S.passives[id] || 0; }                      // 능력 레벨
-function svDmg(base) { return Math.round(player.attack * base * (1 + 0.1 * svP("might"))); }
-function svCd(frames) { return Math.max(4, Math.round(frames * Math.pow(0.92, svP("haste")))); }
+// id를 주면 그 무기 펫 보너스(레벨마다 +3%)도 더해요
+function svDmg(base, id) { return Math.round(player.attack * base * (1 + 0.1 * svP("might")) * (1 + PET_WEAPON_STEP * svPetLv(id))); }
+function svCd(frames, id) { return Math.max(4, Math.round(frames * Math.pow(0.92, svP("haste")) / (1 + PET_WEAPON_STEP * svPetLv(id)))); }
 function svProj() { return player.speedMul * (1 + 0.1 * svP("wind")); }
 function svEvolved(id) { return !!S.evolved[id]; }
 
@@ -2883,13 +2910,42 @@ function startSurvive() {
     time: 0, kills: 0, spawnTimer: 30, hurt: 0,
     level: 1, xp: 0, cards: null, cardSel: 0, pendingLevels: 0,
     boss: null, bossCount: 0, bossWarn: 0,
-    weapons: { fire: 1 }, passives: {}, evolved: {},
+    weapons: {}, passives: {}, evolved: {},
     timers: { fire: 0, laser: 0, spear: 0, bolt: 0, aura: 0 }, orbitAngle: 0,
     fireQueue: 0, fireGap: 0, laser: null,
     best: Number(storageGet(SURVIVE_BEST_KEY) || 0),
   };
-  // 🤍 흰족제비가 있으면 레이저 소드를 들고 시작해요
-  if (wallet.ferretLevel > 0) S.weapons.laser = Math.min(SV.maxLv, wallet.ferretLevel);
+  // 숲길용 능력(여우 공격빈도, 파랑새 속도, 아기드래곤 발수)은 서바이벌에선 안 써요
+  player.fireDelay = PLAYER_FIRE_DELAY; player.speedMul = 1; player.shots = 1;
+  // ⚔️ 시작 무기 고르기 (열린 무기가 파이어볼뿐이면 바로 시작)
+  const open = Object.keys(SV_WEAPONS).filter(svUnlocked);
+  if (open.length <= 1) S.weapons.fire = 1;
+  else { S.phase = "choose"; S.chooseSel = 0; S.chooseMsg = ""; }
+}
+// 🐾 무기와 펫 연결
+// 받침이 있으면 "을", 없으면 "를" (아기드래곤을 / 고양이를)
+function eulReul(word) { const c = word.charCodeAt(word.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? "을" : "를"; }
+function svWeaponPet(id) { return Object.keys(PET_WEAPON).find((k) => PET_WEAPON[k] === id); }
+function svPetLv(id) { const k = svWeaponPet(id); return k ? Math.min(PET_WEAPON_MAX, wallet[PET_LEVEL_KEY[k]] || 0) : 0; }
+function svUnlocked(id) { return id === "fire" || svPetLv(id) > 0; } // 파이어볼은 처음부터 열려 있어요
+function svChooseRect(i) { // 시작 무기 칸 (가운데 칸 기준 좌표)
+  const n = Object.keys(SV_WEAPONS).length, w = 196, h = 300, gap = 14;
+  const x0 = SW / 2 - (n * w + (n - 1) * gap) / 2;
+  return { x: x0 + i * (w + gap) - OFF, y: H / 2 - 135, w, h };
+}
+function svChoose(i) {
+  const id = Object.keys(SV_WEAPONS)[i];
+  if (!id) return;
+  if (!svUnlocked(id)) { const k = svWeaponPet(id); const nm = PETS.find((p) => p.kind === k).name; S.chooseMsg = "🔒 " + PET_EMOJI[k] + " " + nm + eulReul(nm) + " 만나면 열려요!"; return; }
+  S.weapons = {}; S.weapons[id] = 1;
+  S.phase = "countdown"; S.count = 180;
+}
+function svChooseMove(d) { // 열린 무기 사이에서만 왔다 갔다
+  const ids = Object.keys(SV_WEAPONS);
+  for (let k = 1; k <= ids.length; k++) {
+    const i = (S.chooseSel + d * k + ids.length * 10) % ids.length;
+    if (svUnlocked(ids[i])) { S.chooseSel = i; return; }
+  }
 }
 // 💰 서바이벌 보상
 function svGiveMoney(coin) { wallet.money += coin; runMoney += coin; return true; }
@@ -3011,7 +3067,7 @@ function svKillBoss() {
   S.boss = null;
   S.kills++;
   for (let i = 0; i < 12; i++) svDropGem(b.x + (Math.random() - 0.5) * 80, b.y + (Math.random() - 0.5) * 80, 2 + n);
-  const coin = Math.round(30 * n * catMoneyMul());
+  const coin = 30 * n;
   svText("👑 보스 처치!" + (svGiveMoney(coin) ? " +" + coin + "원" : ""), b.x, b.y - 70, "#ffe14d", 26);
   if (Math.random() < eggChance(n)) {
     wallet.eggs += 1; runEggs += 1;
@@ -3096,8 +3152,8 @@ function svFireWeapons() {
       if (T.laser <= 0) {
         const face = Math.atan2(S.fy, S.fx);
         S.laser = { start: L.arc >= Math.PI * 2 ? face : face - L.arc / 2, arc: L.arc, len: L.len, t: 0, dur: L.dur,
-          hit: new Set(), dmg: svDmg(L.dmg), evo: svEvolved("laser") };
-        T.laser = svCd(L.cd);
+          hit: new Set(), dmg: svDmg(L.dmg, "laser"), evo: svEvolved("laser") };
+        T.laser = svCd(L.cd, "laser");
       }
     }
     if (S.laser) {
@@ -3126,9 +3182,9 @@ function svFireWeapons() {
         const e = onScreen[Math.floor(Math.random() * onScreen.length)];
         const a = Math.atan2(e.y - S.py, e.x - S.px), sp = 10 * svProj();
         S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: evo ? 12 : 9, spear: true, big: evo,
-          damage: svDmg(evo ? SV_POWER.spearEvo : SV_POWER.spear), life: 110, pierce: true, hitIds: new Set() });
+          damage: svDmg(evo ? SV_POWER.spearEvo : SV_POWER.spear, "spear"), life: 110, pierce: true, hitIds: new Set() });
       }
-      T.spear = svCd(evo ? 55 : 80);
+      T.spear = svCd(evo ? 55 : 80, "spear");
     }
   }
   // ⚡ 번개 / ⛈️ 천둥구름: 화면 안의 아무 적에게
@@ -3140,10 +3196,10 @@ function svFireWeapons() {
       const n = evo ? 3 : svW("bolt");
       for (let i = 0; i < n && onScreen.length; i++) {
         const e = onScreen.splice(Math.floor(Math.random() * onScreen.length), 1)[0];
-        svSplash(e.x, e.y, evo ? 70 : 50, svDmg(SV_POWER.bolt));
+        svSplash(e.x, e.y, evo ? 70 : 50, svDmg(SV_POWER.bolt, "bolt"));
         S.bolts.push({ x: e.x, y: e.y, life: 12, big: evo });
       }
-      T.bolt = svCd(evo ? 30 : 80);
+      T.bolt = svCd(evo ? 30 : 80, "bolt");
     }
   }
   // 🔮 신비한 오라 / 🌌 우주 오라 (안에 들어온 적은 느려져요)
@@ -3161,8 +3217,8 @@ function svFireWeapons() {
     T.aura--;
     if (T.aura <= 0) {
       const evo = svEvolved("aura");
-      svSplash(S.px, S.py + 10, svAuraRadius(), svDmg(evo ? SV_POWER.auraEvo : SV_POWER.aura));
-      T.aura = svCd(evo ? 20 : 30);
+      svSplash(S.px, S.py + 10, svAuraRadius(), svDmg(evo ? SV_POWER.auraEvo : SV_POWER.aura, "aura"));
+      T.aura = svCd(evo ? 20 : 30, "aura");
     }
   }
   // 🌀 회전 별 / 🌟 은하수: 닿는 적에게 피해 (같은 적은 잠깐 쉬었다가)
@@ -3174,7 +3230,7 @@ function svFireWeapons() {
       const ox = S.px + Math.cos(a) * o.r, oy = S.py + 10 + Math.sin(a) * o.r;
       for (const e of svTargets()) {
         if (e.orbitHit > 0 || e.hp <= 0) continue;
-        if (Math.hypot(e.x - ox, e.y - oy) < e.r + 14) { svHit(e, svDmg(SV_POWER.orbit)); e.orbitHit = o.cd; }
+        if (Math.hypot(e.x - ox, e.y - oy) < e.r + 14) { svHit(e, svDmg(SV_POWER.orbit, "orbit")); e.orbitHit = svCd(o.cd, "orbit"); }
       }
     }
   }
@@ -3295,7 +3351,7 @@ function updateSurvive() {
     if (e.hp <= 0) {
       S.kills++;
       if (Math.random() < 0.4) { // 돈은 가끔 나와요 (10마리 중 4마리 정도)
-        const coin = Math.max(1, Math.round((1 + Math.floor(m / 2)) * catMoneyMul()));
+        const coin = 1 + Math.floor(m / 2);
         if (svGiveMoney(coin)) svText("+" + coin + "원", e.x, e.y - 20, "#ffe14d", 14);
       }
       svDropGem(e.x, e.y, e.green ? 2 : 1);
@@ -3646,6 +3702,38 @@ function drawSurvive() {
         ctx.fillStyle = "#c9a4ff"; ctx.font = "12px sans-serif";
         ctx.fillText(w ? SV_WEAPONS[w].icon + SV_WEAPONS[w].name + "의 진화 짝꿍" : "모든 무기에 도움돼요", r.x + r.w / 2, r.y + r.h - 12); }
     });
+  }
+  if (S.phase === "choose") { // ⚔️ 시작 무기 고르기
+    ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(-OFF, 0, SW, H);
+    ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.font = "bold 38px sans-serif";
+    ctx.fillText("⚔️ 시작 무기를 골라요!", W / 2, H / 2 - 185);
+    ctx.fillStyle = "#ddd"; ctx.font = "16px sans-serif";
+    ctx.fillText("펫을 만나면 새 무기가 열려요 · 다른 무기는 레벨업 카드로도 얻을 수 있어요", W / 2, H / 2 - 155);
+    Object.keys(SV_WEAPONS).forEach((id, i) => {
+      const r = svChooseRect(i), d = SV_WEAPONS[id], open = svUnlocked(id), on = open && S.chooseSel === i;
+      ctx.fillStyle = !open ? "#2b2b2b" : on ? "#8a5a33" : "#5b3d22"; ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = on ? "#ffe14d" : open ? "#c9954f" : "#555"; ctx.lineWidth = on ? 5 : 3; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      ctx.globalAlpha = open ? 1 : 0.35;
+      ctx.fillStyle = "#fff"; ctx.font = "68px sans-serif"; ctx.fillText(d.icon, r.x + r.w / 2, r.y + 95);
+      ctx.font = "bold 21px sans-serif"; ctx.fillText(d.name, r.x + r.w / 2, r.y + 140, r.w - 14);
+      ctx.fillStyle = "#e8e8e8"; ctx.font = "14px sans-serif";
+      d.desc.split(" · ").forEach((t, k) => ctx.fillText(t, r.x + r.w / 2, r.y + 172 + k * 20, r.w - 14));
+      ctx.globalAlpha = 1;
+      const k = svWeaponPet(id), pet = k && PETS.find((p) => p.kind === k);
+      if (!open) {
+        ctx.font = "40px sans-serif"; ctx.fillText("🔒", r.x + r.w / 2, r.y + 240);
+        ctx.fillStyle = "#bbb"; ctx.font = "bold 14px sans-serif";
+        ctx.fillText(PET_EMOJI[k] + " " + pet.name + eulReul(pet.name) + " 만나면 열려요", r.x + r.w / 2, r.y + r.h - 18, r.w - 10);
+      } else {
+        ctx.fillStyle = "#ffd84d"; ctx.font = "bold 15px sans-serif";
+        ctx.fillText(k ? PET_EMOJI[k] + " Lv." + svPetLv(id) + " · 힘·빈도 +" + Math.round(svPetLv(id) * PET_WEAPON_STEP * 100) + "%" : "기본 무기",
+          r.x + r.w / 2, r.y + r.h - 18, r.w - 10);
+      }
+      if (open) { ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = "bold 14px sans-serif"; ctx.fillText(String(i + 1), r.x + 16, r.y + 22); }
+    });
+    if (S.chooseMsg) { ctx.fillStyle = "#ffb0b0"; ctx.font = "bold 20px sans-serif"; ctx.fillText(S.chooseMsg, W / 2, H / 2 + 200); }
+    ctx.fillStyle = "#ccc"; ctx.font = "14px sans-serif";
+    ctx.fillText("눌러서 고르기 · ← → 와 Enter · 숫자 키", W / 2, H / 2 + 235);
   }
   if (S.phase === "countdown" || S.phase === "resume") {
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-OFF, 0, SW, H);
