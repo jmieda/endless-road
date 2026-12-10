@@ -2884,7 +2884,7 @@ function svProj() { return player.speedMul * (1 + 0.1 * svP("wind")); }
 function svEvolved(id) { return !!S.evolved[id]; }
 
 const SURVIVE_BEST_KEY = "endlessRoad_survive_best_v1";
-const fieldTile = loadImg("field_tile.png");
+const fieldTile = loadImg("field_purple.png"); // 보라색 땅 (끝없이 이어붙여도 이음새가 안 보이게 만든 그림)
 // 🖍️ 적 그림에 진한 테두리를 둘러서 잘 보이게 (한 번만 만들어 두고 계속 써요)
 const outlineCache = new Map();
 function outlined(img) {
@@ -3473,8 +3473,8 @@ function drawSurvive() {
     ctx.imageSmoothingEnabled = true;
     for (let y = oy; y < H; y += th) for (let x = ox; x < SW; x += tw) ctx.drawImage(fieldTile, x, y);
   } else { ctx.fillStyle = "#8fd14f"; ctx.fillRect(0, 0, SW, H); }
-  // 풀밭을 살짝 어둡게 해서 노란 별 적이 잘 보이게
-  ctx.fillStyle = "rgba(10,50,25,0.38)"; ctx.fillRect(0, 0, SW, H);
+  // 땅을 아주 살짝 어둡게 해서 노란 별 적이 더 잘 보이게
+  ctx.fillStyle = "rgba(20,10,40,0.15)"; ctx.fillRect(0, 0, SW, H);
   // 🔮 오라 (바닥에)
   if (svW("aura") > 0) {
     const evo = svEvolved("aura"), r = svAuraRadius(), pulse = 0.5 + 0.5 * Math.sin(S.time * 0.1);
