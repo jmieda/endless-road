@@ -192,7 +192,7 @@ const HEAD_ANCHOR = {
 };
 WALK.back.img.src = "player_swalk_back.png";   // 날씬한 몸 (s = slim)
 WALK.front.img.src = "player_swalk_front.png";
-WALK.right.img.src = "player_swalk_side.png";
+WALK.right.img.src = "player_swalk_side.png?v=2";
 // 🐻 꾸미기: 곰돌이 머리띠를 한 캐릭터 그림 (머리띠 귀만큼 그림이 커서, 몸 크기가 같아지게 조금 크게 그려요)
 // 👗 꾸미기 용품: 칸(머리 / 얼굴 / 등)마다 하나씩, 여러 칸을 같이 쓸 수 있어요
 //   그림은 방향마다 1장 (앞, 오른쪽 옆, 뒤). 머리 위치(HEAD_ANCHOR)에 맞춰 얹어요
@@ -263,7 +263,7 @@ function currentLookSet() {
 function headWalk(name, hMul) {
   const set = {
     front: { img: loadImg("player_" + name + "_front.png"), headX: 0.5, hMul: hMul.front },
-    right: { img: loadImg("player_" + name + "_side.png"),  headX: 0.5, hMul: hMul.right },
+    right: { img: loadImg("player_" + name + "_side.png?v=2"),  headX: 0.5, hMul: hMul.right }, // ?v=2: 옆모습 고친 새 그림
     back:  { img: loadImg("player_" + name + "_back.png"),  headX: 0.5, hMul: hMul.back },
   };
   set.left = { img: set.right.img, headX: 0.5, hMul: hMul.right, flip: true };
