@@ -231,11 +231,11 @@ const LOOK_SETS = {
   "catear+pink":  headWalk("catearpink", CATEAR_H),
   "catear+sky":   headWalk("catearsky", CATEAR_H),
   "catear+black": headWalk("catearblack", CATEAR_H),
-  // 👧 여자 캐릭터 (머리띠 쓴 여자 머리 그림은 아직 없어서, 머리띠는 안 보이고 옷 색만 바뀌어요)
-  "girl":         headWalk("girl", GIRL_H),
-  "girl+pink":    headWalk("girlpink", GIRL_H),
-  "girl+sky":     headWalk("girlsky", GIRL_H),
-  "girl+black":   headWalk("girlblack", GIRL_H),
+  // 👧 여자 캐릭터: 긴 머리 (머리띠 쓴 여자 머리 그림은 아직 없어서, 머리띠는 안 보이고 옷 색만 바뀌어요)
+  "girl":         headWalk("girllong", GIRL_H),
+  "girl+pink":    headWalk("girllongpink", GIRL_H),
+  "girl+sky":     headWalk("girllongsky", GIRL_H),
+  "girl+black":   headWalk("girllongblack", GIRL_H),
 };
 function currentLookSet() {
   const [head, body] = ["head", "body"].map((slot) => {
