@@ -215,6 +215,8 @@ const ACCESSORIES = [
     imgs: { front: loadImg("acc_sblackshirt_front.png") } },
   { id: "reddress", slot: "body", icon: "👗", name: "빨간 원피스", price: 500, look: "dress", girlOnly: true, // 👧 여자 캐릭터만 보여요
     imgs: { front: loadImg("acc_reddress_front.png") } },
+  { id: "blackdress", slot: "body", icon: "👗", name: "검정 원피스", price: 500, look: "bdress", girlOnly: true, // 👧 여자 캐릭터만 보여요
+    imgs: { front: loadImg("acc_blackdress_front.png") } },
 ];
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
@@ -252,6 +254,10 @@ const LOOK_SETS = {
   "girl+dress":         headWalk("girldress", GIRL_H),
   "girl+ribbon+dress":  headWalk("girldressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
   "girl+catear+dress":  headWalk("girldresscatear", { front: 1.0917, right: 1.0958, back: 1.0667 }),
+  // 🖤 검정 원피스 (여자 전용)
+  "girl+bdress":         headWalk("girlbdress", GIRL_H),
+  "girl+ribbon+bdress":  headWalk("girlbdressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
+  "girl+catear+bdress":  headWalk("girlbdresscatear", { front: 1.0917, right: 1.0958, back: 1.0667 }),
 };
 function currentLookSet() {
   const [head, body] = ["head", "body"].map((slot) => {
