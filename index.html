@@ -207,12 +207,10 @@ const ACCESSORIES = [
     fit: { front: { w: 0.98, h: 1.2, dx: 0, dy: -0.36 }, right: { w: 0.3, h: 1.05, dx: -0.04, dy: -0.32 }, back: { w: 0.98, h: 1.15, dx: 0, dy: -0.3 } } },
   { id: "catear", slot: "head", icon: "🐱", name: "고양이 귀 머리띠", price: 500, look: "catear",
     imgs: { front: loadImg("acc_catear_front.png"), girl: loadImg("acc_girl_catear.png") } }, // 상점 미리보기
-  { id: "pinkshirt", slot: "body", icon: "👕", name: "연핑크 티셔츠", price: 500, look: "pink",
-    imgs: { front: loadImg("acc_spinkshirt_front.png"), girl: loadImg("acc_girl_pinkshirt.png") } }, // 상점 미리보기
-  { id: "skyshirt", slot: "body", icon: "👕", name: "하늘색 티셔츠", price: 500, look: "sky",
-    imgs: { front: loadImg("acc_sskyshirt_front.png"), girl: loadImg("acc_girl_skyshirt.png") } },
-  { id: "blackshirt", slot: "body", icon: "👕", name: "검정색 티셔츠", price: 500, look: "black",
-    imgs: { front: loadImg("acc_sblackshirt_front.png"), girl: loadImg("acc_girl_blackshirt.png") } },
+  { id: "santahat", slot: "head", icon: "🎅", name: "산타 모자", price: 500, look: "santa", // 남녀 공용
+    imgs: { front: loadImg("acc_santahat_front.png"), girl: loadImg("acc_santahat_girl.png") } },
+  { id: "santasuit", slot: "body", icon: "🎅", name: "산타복", price: 500, look: "santasuit", // 남녀 공용
+    imgs: { front: loadImg("acc_santasuit_front.png"), girl: loadImg("acc_santasuit_girl.png") } },
   { id: "reddress", slot: "body", icon: "👗", name: "빨간 원피스", price: 500, look: "dress", girlOnly: true, // 👧 여자 캐릭터만 보여요
     imgs: { front: loadImg("acc_reddress_front.png") } },
   { id: "blackdress", slot: "body", icon: "👗", name: "검정 원피스", price: 500, look: "bdress", girlOnly: true, // 👧 여자 캐릭터만 보여요
@@ -242,29 +240,11 @@ const GIRL_CATEAR_H = { front: 1.0958, right: 1.0958, back: 1.0667 }; // 여자 
 const CATEAR_H = { front: 1.025, right: 1.0042, back: 1.0083 }; // 고양이 귀만큼 그림이 위로 커요
 const LOOK_SETS = {
   "ribbon":      headWalk("sribbon", RIBBON_H),
-  "pink":        headWalk("spink", ONE_H),
-  "ribbon+pink": headWalk("sribbonpink", RIBBON_H),
-  "sky":          headWalk("ssky", ONE_H),
-  "ribbon+sky":   headWalk("sribbonsky", RIBBON_H),
-  "black":        headWalk("sblack", ONE_H),
-  "ribbon+black": headWalk("sribbonblack", RIBBON_H),
   "catear":       headWalk("scatear", CATEAR_H),
-  "catear+pink":  headWalk("scatearpink", CATEAR_H),
-  "catear+sky":   headWalk("scatearsky", CATEAR_H),
-  "catear+black": headWalk("scatearblack", CATEAR_H),
   // 👧 여자 캐릭터: 긴 머리, 날씬한 몸 (머리띠 + 옷 색 조합까지)
   "girl":         headWalk("girlslim", GIRL_H),
-  "girl+pink":    headWalk("girlslimpink", GIRL_H),
-  "girl+sky":     headWalk("girlslimsky", GIRL_H),
-  "girl+black":   headWalk("girlslimblack", GIRL_H),
   "girl+ribbon":        headWalk("girlslimribbon", GIRL_RIBBON_H),
-  "girl+ribbon+pink":   headWalk("girlslimribbonpink", GIRL_RIBBON_H),
-  "girl+ribbon+sky":    headWalk("girlslimribbonsky", GIRL_RIBBON_H),
-  "girl+ribbon+black":  headWalk("girlslimribbonblack", GIRL_RIBBON_H),
   "girl+catear":        headWalk("girlslimcatear", GIRL_CATEAR_H),
-  "girl+catear+pink":   headWalk("girlslimcatearpink", GIRL_CATEAR_H),
-  "girl+catear+sky":    headWalk("girlslimcatearsky", GIRL_CATEAR_H),
-  "girl+catear+black":  headWalk("girlslimcatearblack", GIRL_CATEAR_H),
   // 👗 빨간 원피스 (여자 전용)
   "girl+dress":         headWalk("girldress", GIRL_H),
   "girl+ribbon+dress":  headWalk("girldressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
@@ -292,6 +272,26 @@ const LOOK_SETS = {
   "girl+padding":         headWalk("girlpadding", { front: 1.0458, right: 1.05, back: 1.0625 }),
   "girl+ribbon+padding":  headWalk("girlpaddingribbon", { front: 1.1208, right: 1.0917, back: 1.0833 }),
   "girl+catear+padding":  headWalk("girlpaddingcatear", { front: 1.1, right: 1.0958, back: 1.0792 }),
+  // 🎅 산타 모자 · 산타복 (남녀 공용)
+  "santa": headWalk("ssanta", { front: 1.0625, right: 1.0583, back: 1.0583 }),
+  "santasuit": headWalk("ssantasuit", { front: 1.0083, right: 1.0042, back: 1.0083 }),
+  "ribbon+santasuit": headWalk("sribbonsantasuit", { front: 1.0542, right: 1.0375, back: 1.0625 }),
+  "catear+santasuit": headWalk("scatearsantasuit", { front: 1.0333, right: 1.0083, back: 1.0208 }),
+  "santa+santasuit": headWalk("ssantasantasuit", { front: 1.0708, right: 1.0583, back: 1.0708 }),
+  "santa+overalls": headWalk("ssantaoveralls", { front: 1.0708, right: 1.0583, back: 1.0625 }),
+  "santa+duffle": headWalk("ssantaduffle", { front: 1.0708, right: 1.0583, back: 1.0625 }),
+  "santa+padding": headWalk("ssantapadding", { front: 1.0708, right: 1.0583, back: 1.0708 }),
+  "girl+santa": headWalk("girlslimsanta", { front: 1.0667, right: 1.0833, back: 1.075 }),
+  "girl+santasuit": headWalk("girlsantasuit", { front: 1.0458, right: 1.0542, back: 1.0583 }),
+  "girl+ribbon+santasuit": headWalk("girlsantasuitribbon", { front: 1.1167, right: 1.1, back: 1.0833 }),
+  "girl+catear+santasuit": headWalk("girlsantasuitcatear", { front: 1.1042, right: 1.1333, back: 1.0792 }),
+  "girl+santa+santasuit": headWalk("girlsantasuitsanta", { front: 1.075, right: 1.0833, back: 1.0833 }),
+  "girl+santa+dress": headWalk("girldresssanta", { front: 1.0667, right: 1.0833, back: 1.075 }),
+  "girl+santa+bdress": headWalk("girlbdresssanta", { front: 1.0667, right: 1.0833, back: 1.075 }),
+  "girl+santa+denimskirt": headWalk("girldenimskirtsanta", { front: 1.075, right: 1.0833, back: 1.0833 }),
+  "girl+santa+overalls": headWalk("girloverallssanta", { front: 1.075, right: 1.0833, back: 1.0792 }),
+  "girl+santa+duffle": headWalk("girldufflesanta", { front: 1.075, right: 1.0833, back: 1.0792 }),
+  "girl+santa+padding": headWalk("girlpaddingsanta", { front: 1.0708, right: 1.0833, back: 1.0875 }),
   // 🖤 검정 원피스 (여자 전용)
   "girl+bdress":         headWalk("girlbdress", GIRL_H),
   "girl+ribbon+bdress":  headWalk("girlbdressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
@@ -701,7 +701,13 @@ function drawLobby() {
     const ui = IMG.shopUI;
     if (ui.complete && ui.naturalWidth) {
       ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(ui, SHOP_UI.x, SHOP_UI.y, 1312 * SHOP_UI.scale, 1199 * SHOP_UI.scale);
+      // 5조각으로 나눠 그려요: 그대로 · 늘림 · 그대로 · 늘림 · 그대로
+      const cuts = [0, SHOP_STRETCH[0][0], SHOP_STRETCH[0][1], SHOP_STRETCH[1][0], SHOP_STRETCH[1][1], 1312];
+      const k = ui.naturalWidth / 1312, kh = ui.naturalHeight / 1199;
+      for (let i = 0; i < 5; i++) {
+        const x1 = cuts[i], x2 = cuts[i + 1], dx = shopX(x1), dw = shopX(x2) - dx;
+        ctx.drawImage(ui, x1 * k, 0, (x2 - x1) * k, 1199 * kh, dx, SHOP_UI.y, dw + 0.5, 1199 * SHOP_UI.scale);
+      }
     }
     ctx.textAlign = "center";
     // 가진 돈 (돈주머니 칸)
@@ -1441,6 +1447,13 @@ if (!wallet.shopRefunded) {
   saveWallet();
   if (refund > 0) var shopRefundNotice = "상점 강화가 없어져서 " + refund + "원을 돌려받았어요!";
 }
+// 👕 핑크·하늘·검정 티셔츠는 상점에서 없어졌어요 → 갖고 있었으면 산 값(500원씩)을 돌려줘요
+{
+  const gone = ["pinkshirt", "skyshirt", "blackshirt"].filter((id) => wallet.accOwned && wallet.accOwned[id]);
+  for (const id of gone) { delete wallet.accOwned[id]; wallet.money += 500; }
+  if (wallet.accWear && gone.includes(wallet.accWear.body)) delete wallet.accWear.body;
+  if (gone.length) saveWallet();
+}
 // 🎩 마법사 모자는 없어졌어요 → 갖고 있었으면 산 값(500원)을 돌려줘요
 if (wallet.hasHat) {
   wallet.money += 500;
@@ -1472,14 +1485,26 @@ const ALL_SHOP_ITEMS = SHOP_ITEMS.slice(); // 모든 상품 (성별에 맞는 �
 
 // 상품 카드 3장과 나가기 버튼 위치
 // 상점 판 그림(원래 크기 1312x1199)을 0.42배로 그려요. 아래 좌표들은 모두 "원래 그림" 기준이에요
-const SHOP_UI = { scale: 0.42, x: -19, y: 140 };
-function shopX(v) { return SHOP_UI.x + v * SHOP_UI.scale; }
+// 상점 판을 옆으로 넓혀요: 무늬 없는 나무 부분 두 줄(왼쪽 150~240, 오른쪽 1070~1160)만 늘리고
+//   가운데 집·돈주머니·문·나뭇잎과 양쪽 테두리는 그대로 (그림이 찌그러지지 않게)
+const SHOP_STRETCH = [[150, 240], [1070, 1160]]; // 늘리는 곳 (원래 그림 좌표)
+const SHOP_EXTRA = 366;                           // 늘리는 곳마다 더해지는 너비 (원래 그림 좌표)
+const SHOP_UI = { scale: 0.42, x: 0, y: 140 };
+SHOP_UI.x = W / 2 - (1312 + SHOP_EXTRA * 2) * SHOP_UI.scale / 2; // 가운데 맞추기
+function shopX(v) { // 원래 그림 x → 화면 x (늘린 부분만큼 밀어요)
+  let u = v;
+  for (const [a, b] of SHOP_STRETCH) {
+    if (v >= b) u += SHOP_EXTRA;
+    else if (v > a) u += SHOP_EXTRA * (v - a) / (b - a);
+  }
+  return SHOP_UI.x + u * SHOP_UI.scale;
+}
 function shopY(v) { return SHOP_UI.y + v * SHOP_UI.scale; }
-function shopBox(x1, y1, x2, y2) { return { x: shopX(x1), y: shopY(y1), w: (x2 - x1) * SHOP_UI.scale, h: (y2 - y1) * SHOP_UI.scale }; }
+function shopBox(x1, y1, x2, y2) { return { x: shopX(x1), y: shopY(y1), w: shopX(x2) - shopX(x1), h: (y2 - y1) * SHOP_UI.scale }; }
 // 상품 줄 칸: 판 안쪽 (원래 그림 좌표 y 276~834). 줄이 넘치면 위아래로 스크롤
 const SHOP_VIEW = shopBox(100, 272, 1210, 948); // 상품 칸 영역 (예전 모자 칸 자리까지 넓게)
-// 🧺 칸형 상점: 한 줄에 3칸, 넘치면 위아래 스크롤
-const SHOP_GRID = { cols: 3, gap: 8, pad: 6 };
+// 🧺 칸형 상점: 한 줄에 5칸, 넘치면 위아래 스크롤
+const SHOP_GRID = { cols: 5, gap: 8, pad: 6 };
 SHOP_GRID.w = (SHOP_VIEW.w - SHOP_GRID.pad * 2 - SHOP_GRID.gap * (SHOP_GRID.cols - 1)) / SHOP_GRID.cols;
 SHOP_GRID.h = 150;
 const SHOP_LIST = SHOP_ITEMS.filter((it) => !it.hat); // 줄로 보이는 상품들 (모자는 아래 칸 따로)
