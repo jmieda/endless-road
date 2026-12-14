@@ -190,9 +190,9 @@ const HEAD_ANCHOR = {
   right: { cx: 0.4759, top: 0, w: 0.9213, h: 0.5246 },
   back:  { cx: 0.4922, top: 0, w: 0.9534, h: 0.4846 },
 };
-WALK.back.img.src = "player_walk_back_pad.png";
-WALK.front.img.src = "player_walk_front_pad.png";
-WALK.right.img.src = "player_walk_side_pad.png";
+WALK.back.img.src = "player_swalk_back.png";   // 날씬한 몸 (s = slim)
+WALK.front.img.src = "player_swalk_front.png";
+WALK.right.img.src = "player_swalk_side.png";
 // 🐻 꾸미기: 곰돌이 머리띠를 한 캐릭터 그림 (머리띠 귀만큼 그림이 커서, 몸 크기가 같아지게 조금 크게 그려요)
 // 👗 꾸미기 용품: 칸(머리 / 얼굴 / 등)마다 하나씩, 여러 칸을 같이 쓸 수 있어요
 //   그림은 방향마다 1장 (앞, 오른쪽 옆, 뒤). 머리 위치(HEAD_ANCHOR)에 맞춰 얹어요
@@ -208,34 +208,44 @@ const ACCESSORIES = [
   { id: "catear", slot: "head", icon: "🐱", name: "고양이 귀 머리띠", price: 500, look: "catear",
     imgs: { front: loadImg("acc_catear_front.png") } }, // 상점 미리보기
   { id: "pinkshirt", slot: "body", icon: "👕", name: "연핑크 티셔츠", price: 500, look: "pink",
-    imgs: { front: loadImg("acc_pinkshirt_front.png") } }, // 상점 미리보기
+    imgs: { front: loadImg("acc_spinkshirt_front.png") } }, // 상점 미리보기
   { id: "skyshirt", slot: "body", icon: "👕", name: "하늘색 티셔츠", price: 500, look: "sky",
-    imgs: { front: loadImg("acc_skyshirt_front.png") } },
+    imgs: { front: loadImg("acc_sskyshirt_front.png") } },
   { id: "blackshirt", slot: "body", icon: "👕", name: "검정색 티셔츠", price: 500, look: "black",
-    imgs: { front: loadImg("acc_blackshirt_front.png") } },
+    imgs: { front: loadImg("acc_sblackshirt_front.png") } },
 ];
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
 const ONE_H = { front: 1, right: 1, back: 1 };
-const GIRL_H = { front: 1.0375, right: 1.0458, back: 1.05 }; // 여자 머리 크기만큼
+const GIRL_H = { front: 1.0375, right: 1.05, back: 1.05 };
+const GIRL_RIBBON_H = { front: 1.1167, right: 1.0917, back: 1.0708 }; // 여자 + 리본 머리띠
+const GIRL_CATEAR_H = { front: 1.0958, right: 1.0958, back: 1.0667 }; // 여자 + 고양이 귀 머리띠 // 여자 머리 크기만큼
 const CATEAR_H = { front: 1.025, right: 1.0042, back: 1.0083 }; // 고양이 귀만큼 그림이 위로 커요
 const LOOK_SETS = {
-  "ribbon":      headWalk("ribbon", RIBBON_H),
-  "pink":        headWalk("pink", ONE_H),
-  "ribbon+pink": headWalk("ribbonpink", RIBBON_H),
-  "sky":          headWalk("sky", ONE_H),
-  "ribbon+sky":   headWalk("ribbonsky", RIBBON_H),
-  "black":        headWalk("black", ONE_H),
-  "ribbon+black": headWalk("ribbonblack", RIBBON_H),
-  "catear":       headWalk("catear", CATEAR_H),
-  "catear+pink":  headWalk("catearpink", CATEAR_H),
-  "catear+sky":   headWalk("catearsky", CATEAR_H),
-  "catear+black": headWalk("catearblack", CATEAR_H),
-  // 👧 여자 캐릭터: 긴 머리 (머리띠 쓴 여자 머리 그림은 아직 없어서, 머리띠는 안 보이고 옷 색만 바뀌어요)
+  "ribbon":      headWalk("sribbon", RIBBON_H),
+  "pink":        headWalk("spink", ONE_H),
+  "ribbon+pink": headWalk("sribbonpink", RIBBON_H),
+  "sky":          headWalk("ssky", ONE_H),
+  "ribbon+sky":   headWalk("sribbonsky", RIBBON_H),
+  "black":        headWalk("sblack", ONE_H),
+  "ribbon+black": headWalk("sribbonblack", RIBBON_H),
+  "catear":       headWalk("scatear", CATEAR_H),
+  "catear+pink":  headWalk("scatearpink", CATEAR_H),
+  "catear+sky":   headWalk("scatearsky", CATEAR_H),
+  "catear+black": headWalk("scatearblack", CATEAR_H),
+  // 👧 여자 캐릭터: 긴 머리, 날씬한 몸 (머리띠 + 옷 색 조합까지)
   "girl":         headWalk("girlslim", GIRL_H),
   "girl+pink":    headWalk("girlslimpink", GIRL_H),
   "girl+sky":     headWalk("girlslimsky", GIRL_H),
   "girl+black":   headWalk("girlslimblack", GIRL_H),
+  "girl+ribbon":        headWalk("girlslimribbon", GIRL_RIBBON_H),
+  "girl+ribbon+pink":   headWalk("girlslimribbonpink", GIRL_RIBBON_H),
+  "girl+ribbon+sky":    headWalk("girlslimribbonsky", GIRL_RIBBON_H),
+  "girl+ribbon+black":  headWalk("girlslimribbonblack", GIRL_RIBBON_H),
+  "girl+catear":        headWalk("girlslimcatear", GIRL_CATEAR_H),
+  "girl+catear+pink":   headWalk("girlslimcatearpink", GIRL_CATEAR_H),
+  "girl+catear+sky":    headWalk("girlslimcatearsky", GIRL_CATEAR_H),
+  "girl+catear+black":  headWalk("girlslimcatearblack", GIRL_CATEAR_H),
 };
 function currentLookSet() {
   const [head, body] = ["head", "body"].map((slot) => {
