@@ -217,6 +217,7 @@ const ACCESSORIES = [
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
 const ONE_H = { front: 1, right: 1, back: 1 };
+const GIRL_H = { front: 0.9917, right: 1.0208, back: 1.05 }; // 여자 머리 크기만큼
 const CATEAR_H = { front: 1.025, right: 1.0042, back: 1.0083 }; // 고양이 귀만큼 그림이 위로 커요
 const LOOK_SETS = {
   "ribbon":      headWalk("ribbon", RIBBON_H),
@@ -230,11 +231,21 @@ const LOOK_SETS = {
   "catear+pink":  headWalk("catearpink", CATEAR_H),
   "catear+sky":   headWalk("catearsky", CATEAR_H),
   "catear+black": headWalk("catearblack", CATEAR_H),
+  // 👧 여자 캐릭터 (머리띠 쓴 여자 머리 그림은 아직 없어서, 머리띠는 안 보이고 옷 색만 바뀌어요)
+  "girl":         headWalk("girl", GIRL_H),
+  "girl+pink":    headWalk("girlpink", GIRL_H),
+  "girl+sky":     headWalk("girlsky", GIRL_H),
+  "girl+black":   headWalk("girlblack", GIRL_H),
 };
 function currentLookSet() {
-  const key = ["head", "body"].map((slot) => {
+  const [head, body] = ["head", "body"].map((slot) => {
     const a = ACCESSORIES.find((q) => q.id === accWorn(slot)); return a && a.look ? a.look : "";
-  }).filter((k) => k).join("+");
+  });
+  let key = [head, body].filter((k) => k).join("+");
+  if (wallet.gender === "girl") { // 👧 여자: "girl+머리띠+옷" 그림이 있으면 그걸, 없으면 "girl+옷"
+    key = ["girl", head, body].filter((k) => k).join("+");
+    if (!LOOK_SETS[key]) key = ["girl", body].filter((k) => k).join("+");
+  }
   const set = key && LOOK_SETS[key];
   return set && set.front.img.complete && set.front.img.naturalWidth ? set : null;
 }
@@ -488,7 +499,7 @@ function updateLobby() {
   if (shopRefundNotice) { addText(shopRefundNotice, W / 2, H / 2 - 60, "#ffe14d", 18); texts[texts.length - 1].life = 240; shopRefundNotice = null; }
   updatePet(); // 펫은 창이 열려 있어도 혼자 계속 돌아다녀요
   if (hatch) { updateHatch(); return; } // 부화소 창이 열려 있으면 캐릭터는 멈춰요
-  if (petWin || dexWin) return;          // 나의 펫 / 도감 창이 열려 있어도 멈춰요
+  if (petWin || dexWin || charWin) return; // 나의 펫 / 도감 / 캐릭터 설정 창이 열려 있어도 멈춰요
   if (flashDir !== 0 || shop) return; // 번쩍이거나 상점이 열려 있으면 멈춰요
   const p = lobbyPlayer;
   let dx = 0, dy = 0;
@@ -744,6 +755,7 @@ function drawLobby() {
   drawHatchWindow();
   drawPetWindow();
   drawDexWindow();
+  drawCharWindow();
 }
 
 // ---------- 🥚 부화소 건물 그림 ----------
@@ -918,8 +930,46 @@ const PETS = [ // 펫 목록
   { kind: "ferret", name: "흰족제비", level: () => wallet.ferretLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("ferret", lv) },
 ];
+// 👤 캐릭터 설정 (남자 / 여자)
+const CHAR_BTN = { x: -OFF + 14, y: 136, w: 160, h: 36 }; // 왼쪽 위 (처음부터 버튼 아래)
+let charWin = false;
+function charCardRect(i) { return { x: W / 2 - 250 + i * 270, y: 200, w: 230, h: 330 }; } // 0: 남자, 1: 여자
+function charCloseRect() { return { x: W / 2 - 80, y: 560, w: 160, h: 46 }; }
+function setGender(g) { wallet.gender = g; saveWallet(); }
+function drawCharWindow() {
+  if (!charWin) return;
+  ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(-OFF, 0, SW, H);
+  const px = W / 2 - 300, py = 110, pw = 600, ph = 540;
+  ctx.fillStyle = "#3b4a5a"; ctx.fillRect(px, py, pw, ph);
+  ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 4; ctx.strokeRect(px, py, pw, ph);
+  ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.font = "bold 28px sans-serif";
+  ctx.fillText("👤 캐릭터 설정", W / 2, py + 52);
+  [["boy", "👦 남자", null], ["girl", "👧 여자", LOOK_SETS.girl]].forEach(([g, label, set], i) => {
+    const r = charCardRect(i), on = (wallet.gender || "boy") === g;
+    ctx.fillStyle = on ? "rgba(255,225,77,0.25)" : "rgba(0,0,0,0.25)"; ctx.fillRect(r.x, r.y, r.w, r.h);
+    ctx.strokeStyle = on ? "#ffe14d" : "rgba(255,255,255,0.3)"; ctx.lineWidth = on ? 5 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
+    const img = set ? set.front.img : WALK.front.img; // 앞모습 첫 칸
+    if (img.complete && img.naturalWidth) {
+      const fw = img.naturalWidth / 4, fh = img.naturalHeight, dh = 230 * (set ? set.front.hMul : 1), dw = fw * dh / fh;
+      ctx.drawImage(img, 0, 0, fw, fh, r.x + r.w / 2 - dw / 2, r.y + 262 - dh, dw, dh);
+    }
+    ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif"; ctx.fillText(label, r.x + r.w / 2, r.y + 305);
+    if (on) { ctx.fillStyle = "#ffe14d"; ctx.font = "bold 15px sans-serif"; ctx.fillText("✔ 선택됨", r.x + r.w / 2, r.y + 26); }
+  });
+  const c = charCloseRect();
+  ctx.fillStyle = "#8f4a2f"; ctx.fillRect(c.x, c.y, c.w, c.h);
+  ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 3; ctx.strokeRect(c.x, c.y, c.w, c.h);
+  ctx.fillStyle = "#fff"; ctx.font = "bold 19px sans-serif"; ctx.fillText("닫기", W / 2, c.y + 31);
+  ctx.fillStyle = "#ddd"; ctx.font = "13px sans-serif";
+  ctx.fillText("눌러서 고르기 · ← → 고르기 · Esc 닫기   (꾸미기 옷 색깔은 둘 다 그대로 입어요)", W / 2, py + ph - 14);
+}
 function drawPetButton() {
-  if (shop || hatch || petWin || dexWin) return;
+  if (shop || hatch || petWin || dexWin || charWin) return;
+  { const b = CHAR_BTN; // 👤 캐릭터 설정 버튼
+    ctx.fillStyle = "rgba(40,70,110,0.92)"; ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.strokeStyle = "#a9d4ff"; ctx.lineWidth = 2; ctx.strokeRect(b.x, b.y, b.w, b.h);
+    ctx.fillStyle = "#fff"; ctx.font = "bold 15px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("👤 캐릭터 설정", b.x + b.w / 2, b.y + 24); }
   for (const [b, label] of [[PET_BTN, "🐾 나의 펫"], [DEX_BTN, "📖 펫 도감"]]) {
     ctx.fillStyle = "rgba(91,61,34,0.92)";
     ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -1207,7 +1257,7 @@ function storageSet(key, value) {
 }
 
 // 지갑: 가진 돈과 상점에서 영구로 올린 공격력
-const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, phoenixLevel: 0, hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
+const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, phoenixLevel: 0, gender: "boy", hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
 const wallet = Object.assign({}, WALLET_START, storageGet(SAVE_KEY) || {});
 for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel", "rhinoLevel", "turtleLevel", "phoenixLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
 
@@ -1807,6 +1857,12 @@ document.addEventListener("keydown", (e) => {
   if (scene === "lobby" && (e.key === "p" || e.key === "P") && !shop && !hatch && !dexWin) { petWin = !petWin; return; }
   if (scene === "lobby" && (e.key === "d" || e.key === "D") && !shop && !hatch && !petWin && dexWin) { dexWin = false; return; }
   if (scene === "lobby" && dexWin) { if (e.key === "Escape" || e.key === "Enter") dexWin = false; return; }
+  if (scene === "lobby" && charWin) {
+    if (e.key === "ArrowLeft") setGender("boy");
+    if (e.key === "ArrowRight") setGender("girl");
+    if (e.key === "Escape" || e.key === "Enter") charWin = false;
+    return;
+  }
   if (scene === "lobby" && petWin) { if (e.key === "Escape" || e.key === "Enter") petWin = false; return; }
   // 마을 부화소: ← → 로 고르고 Enter, Esc로 나가기
   if (scene === "lobby" && hatch) {
@@ -1923,7 +1979,7 @@ const joy = { active: false, id: null, bx: 0, by: 0, kx: 0, ky: 0, vx: 0, vy: 0,
 const isTouchScreen = () => !matchMedia("(hover: hover) and (pointer: fine)").matches;
 function joyAllowed() { // 지금 조이스틱으로 걸어다닐 수 있는 상황인지
   if (confirmBox) return false;
-  if (scene === "lobby") return !shop && !hatch && !petWin && !dexWin && flashDir === 0;
+  if (scene === "lobby") return !shop && !hatch && !petWin && !dexWin && !charWin && flashDir === 0;
   if (scene === "survive") return !!S && (S.phase === "play" || S.phase === "countdown" || S.phase === "resume");
   return false;
 }
@@ -1944,7 +2000,7 @@ function joyTryStart(e, x, y) { // x, y: 가운데 칸 기준 좌표
   if (e.pointerType === "mouse" || joy.active || !joyAllowed()) return false;
   if (scene === "lobby") { // 펫 / 도감 버튼은 그대로 누를 수 있게
     const inBox = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-    if (inBox(PET_BTN) || inBox(DEX_BTN)) return false;
+    if (inBox(PET_BTN) || inBox(DEX_BTN) || inBox(CHAR_BTN)) return false;
   }
   joy.active = true; joy.id = e.pointerId;
   joy.bx = joy.kx = x + OFF; joy.by = joy.ky = y; joy.vx = joy.vy = joy.mag = 0;
@@ -2041,6 +2097,13 @@ canvas.addEventListener("pointerdown", (e) => {
     const inBox = (b) => x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
     if (petWin) { if (inBox(petCloseRect())) petWin = false; return; }
     if (dexWin) { if (inBox(petCloseRect())) dexWin = false; return; }
+    if (charWin) {
+      if (inBox(charCardRect(0))) setGender("boy");
+      else if (inBox(charCardRect(1))) setGender("girl");
+      else if (inBox(charCloseRect())) charWin = false;
+      return;
+    }
+    if (!shop && !hatch && inBox(CHAR_BTN)) { charWin = true; return; }
     if (!shop && !hatch && inBox(PET_BTN)) { petWin = true; return; }
     if (!shop && !hatch && inBox(DEX_BTN)) { dexWin = true; return; }
     if (hatch) { // 부화소 버튼
