@@ -198,7 +198,7 @@ WALK.right.img.src = "player_swalk_side.png?v=2";
 //   그림은 방향마다 1장 (앞, 오른쪽 옆, 뒤). 머리 위치(HEAD_ANCHOR)에 맞춰 얹어요
 //   fit: w = 머리 너비의 몇 배, dx = 옆으로 (머리 너비 기준), dy = 위아래 (머리 높이 기준, 머리 맨 위 = 0)
 //        h = 머리 높이의 몇 배 (없으면 그림 비율 그대로), show = 그림의 위쪽 몇 %만 보여줄지 (1 = 전부)
-const ACC_SLOTS = { head: "🎀 머리", body: "👕 옷", face: "👓 얼굴", back: "🎒 등" };
+const ACC_SLOTS = { head: "🎀 머리", body: "👕 옷", face: "👓 얼굴", back: "🎒 등", bg: "🏞️ 배경" };
 const ACCESSORIES = [
   { id: "ribbon", slot: "head", icon: "🎀", name: "리본 머리띠", price: 500,
     imgs: { front: loadImg("acc_ribbonhead_front.png") }, // 상점 미리보기 (리본 머리띠를 쓴 얼굴)
@@ -217,6 +217,13 @@ const ACCESSORIES = [
     imgs: { front: loadImg("acc_reddress_front.png") } },
   { id: "blackdress", slot: "body", icon: "👗", name: "검정 원피스", price: 500, look: "bdress", girlOnly: true, // 👧 여자 캐릭터만 보여요
     imgs: { front: loadImg("acc_blackdress_front.png") } },
+  // 🏞️ 마을 배경 (사서 "쓰면" 마을 배경이 바뀌어요, 벗으면 원래 여름 배경)
+  { id: "bgspring", slot: "bg", icon: "🌸", name: "봄 배경", price: 1000, bg: "lobby_spring.jpg",
+    imgs: { front: loadImg("acc_bg_spring.png") } },
+  { id: "bgautumn", slot: "bg", icon: "🍂", name: "가을 배경", price: 1000, bg: "lobby_autumn.jpg",
+    imgs: { front: loadImg("acc_bg_autumn.png") } },
+  { id: "bgwinter", slot: "bg", icon: "❄️", name: "겨울 배경", price: 1000, bg: "lobby_winter.jpg",
+    imgs: { front: loadImg("acc_bg_winter.png") } },
 ];
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
@@ -437,7 +444,7 @@ const BG = {
 // =============================================
 // 3-2. 처음 등장 화면 (시작 마을)
 // =============================================
-const lobbyImg = loadImg("lobby2.png");      // 새 마을 배경 (풀밭 + 위쪽 숲)
+const lobbyImgDefault = loadImg("lobby2.png"); // 기본 마을 배경 (여름 풀밭 + 위쪽 숲)
 const portalImg = loadImg("portal2.png");    // 돌 아치 포탈
 const portalSwirlImg = loadImg("portal_swirl2.png"); // 포탈 속 소용돌이 (빙글빙글 돌려요)
 const shopHouseImg = loadImg("shop_house.png");      // 상점 건물
@@ -610,6 +617,11 @@ function drawLobby() {
   ctx.scale(LOBBY_ZOOM, LOBBY_ZOOM); // 확대해서
   ctx.translate(-camL, -camT);       // 카메라 위치만큼 옮기기
   camX = 0;                          // (마을 그림들은 이제 지도 좌표 그대로 그려요)
+  // 🏞️ 상점에서 산 배경을 쓰고 있으면 그 배경으로
+  const bgAcc = ACCESSORIES.find((q) => q.id === accWorn("bg"));
+  if (bgAcc && !bgAcc.bgImg) bgAcc.bgImg = loadImg(bgAcc.bg); // 쓰고 있을 때만 그림을 받아와요 (처음 로딩이 빨라지게)
+  const bgImg = bgAcc && bgAcc.bgImg;
+  const lobbyImg = bgImg && bgImg.complete && bgImg.naturalWidth ? bgImg : lobbyImgDefault;
   if (lobbyImg.complete && lobbyImg.naturalWidth) {
     ctx.imageSmoothingEnabled = true; // 크게 확대하니까 부드럽게
     ctx.drawImage(lobbyImg, 0, 0, WORLD_W, H);
@@ -729,7 +741,7 @@ function drawLobby() {
       ctx.font = "bold 13px sans-serif";
       let label, color;
       if (selling) { label = it.owned() > 0 ? "팔기 +" + it.price + "원" : "없음"; color = it.owned() > 0 ? "#8dff9a" : "#aaa"; }
-      else if (it.owned() > 0 && (it.accId || it.cosmetic)) { label = wearing ? "누르면 벗기" : (it.value.includes("옷") ? "누르면 입기" : "누르면 쓰기"); color = "#8dd7ff"; }
+      else if (it.owned() > 0 && (it.accId || it.cosmetic)) { label = wearing ? (it.value.includes("배경") ? "누르면 원래대로" : "누르면 벗기") : (it.value.includes("옷") ? "누르면 입기" : it.value.includes("배경") ? "누르면 바꾸기" : "누르면 쓰기"); color = "#8dd7ff"; }
       else { label = it.price + "원"; color = wallet.money >= it.price ? "#ffe14d" : "#ddd"; }
       ctx.fillStyle = color;
       ctx.fillText(label, px, c.y + 142);
@@ -1418,7 +1430,7 @@ for (const acc of ACCESSORIES) {
     buy() { wallet.accOwned = wallet.accOwned || {}; wallet.accWear = wallet.accWear || {}; wallet.accOwned[acc.id] = true; wallet.accWear[acc.slot] = acc.id; },
     owned() { return accOwned(acc.id) ? 1 : 0; },
     sell() { delete wallet.accOwned[acc.id]; if (accWorn(acc.slot) === acc.id) delete wallet.accWear[acc.slot]; },
-    now() { return accWorn(acc.slot) === acc.id ? "쓰고 있어요 (누르면 벗기)" : accOwned(acc.id) ? "벗었어요 (누르면 쓰기)" : "같은 칸 용품은 하나만 쓸 수 있어요"; },
+    now() { return accWorn(acc.slot) === acc.id ? "쓰고 있어요 (누르면 벗기)" : accOwned(acc.id) ? "벗었어요 (누르면 쓰기)" : "같은 칸 용품은 하나만 쓸 수 있어요"; }, // (배경도 같은 방식)
     isMax() { return false; } });
 }
 const SHOP_HAT_PRICE = 500;
@@ -1496,9 +1508,10 @@ function shopAction(i) {
   if (item.accId && item.owned() > 0) {
     const acc = ACCESSORIES.find((q) => q.id === item.accId);
     wallet.accWear = wallet.accWear || {};
+    const isBg = acc.slot === "bg";
     const wearWord = acc.slot === "body" ? "입었어요" : "썼어요";
-    if (accWorn(acc.slot) === acc.id) { delete wallet.accWear[acc.slot]; shop.msg = acc.name + "를 벗었어요"; }
-    else { wallet.accWear[acc.slot] = acc.id; shop.msg = acc.icon + " " + acc.name + "를 " + wearWord + "!"; }
+    if (accWorn(acc.slot) === acc.id) { delete wallet.accWear[acc.slot]; shop.msg = isBg ? "🏞️ 원래 여름 배경으로 돌아왔어요" : acc.name + eulReul(acc.name) + " 벗었어요"; }
+    else { wallet.accWear[acc.slot] = acc.id; shop.msg = isBg ? acc.icon + " 마을이 " + acc.name + "으로 바뀌었어요!" : acc.icon + " " + acc.name + eulReul(acc.name) + " " + wearWord + "!"; }
     saveWallet();
     return;
   }
@@ -1514,7 +1527,7 @@ function shopAction(i) {
     wallet.money -= item.price;
     item.buy();
     saveWallet();
-    shop.msg = item.cosmetic || item.accId ? item.icon + " " + item.name + " 구매! 바로 " + (item.value.includes("옷") ? "입었어요" : "썼어요") : "구매 완료! 이제 " + item.now();
+    shop.msg = item.cosmetic || item.accId ? item.icon + " " + item.name + " 구매! 바로 " + (item.value.includes("옷") ? "입었어요" : item.value.includes("배경") ? "바꿨어요" : "썼어요") : "구매 완료! 이제 " + item.now();
   } else {
     shop.msg = "돈이 " + (item.price - wallet.money) + "원 부족해요";
   }
