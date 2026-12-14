@@ -217,7 +217,7 @@ const ACCESSORIES = [
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
 const ONE_H = { front: 1, right: 1, back: 1 };
-const GIRL_H = { front: 1.0375, right: 1.05, back: 1.05 }; // 여자 머리 크기만큼
+const GIRL_H = { front: 1.0375, right: 1.0458, back: 1.05 }; // 여자 머리 크기만큼
 const CATEAR_H = { front: 1.025, right: 1.0042, back: 1.0083 }; // 고양이 귀만큼 그림이 위로 커요
 const LOOK_SETS = {
   "ribbon":      headWalk("ribbon", RIBBON_H),
@@ -232,10 +232,10 @@ const LOOK_SETS = {
   "catear+sky":   headWalk("catearsky", CATEAR_H),
   "catear+black": headWalk("catearblack", CATEAR_H),
   // 👧 여자 캐릭터: 긴 머리 (머리띠 쓴 여자 머리 그림은 아직 없어서, 머리띠는 안 보이고 옷 색만 바뀌어요)
-  "girl":         headWalk("girlhair", GIRL_H),
-  "girl+pink":    headWalk("girlhairpink", GIRL_H),
-  "girl+sky":     headWalk("girlhairsky", GIRL_H),
-  "girl+black":   headWalk("girlhairblack", GIRL_H),
+  "girl":         headWalk("girlslim", GIRL_H),
+  "girl+pink":    headWalk("girlslimpink", GIRL_H),
+  "girl+sky":     headWalk("girlslimsky", GIRL_H),
+  "girl+black":   headWalk("girlslimblack", GIRL_H),
 };
 function currentLookSet() {
   const [head, body] = ["head", "body"].map((slot) => {
