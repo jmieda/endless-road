@@ -201,22 +201,26 @@ WALK.right.img.src = "player_swalk_side.png?v=2";
 const ACC_SLOTS = { head: "🎀 머리", body: "👕 옷", face: "👓 얼굴", back: "🎒 등", bg: "🏞️ 배경" };
 const ACCESSORIES = [
   { id: "ribbon", slot: "head", icon: "🎀", name: "리본 머리띠", price: 500,
-    imgs: { front: loadImg("acc_ribbonhead_front.png") }, // 상점 미리보기 (리본 머리띠를 쓴 얼굴)
+    imgs: { front: loadImg("acc_ribbonhead_front.png"), girl: loadImg("acc_girl_ribbon.png") }, // 상점 미리보기 (리본 머리띠를 쓴 얼굴)
     // 머리 칸 용품은 "그 용품을 쓴 머리"로 캐릭터 그림을 통째로 바꿔요 (hMul: 머리띠 리본만큼 그림이 위로 커요)
     look: "ribbon",
     fit: { front: { w: 0.98, h: 1.2, dx: 0, dy: -0.36 }, right: { w: 0.3, h: 1.05, dx: -0.04, dy: -0.32 }, back: { w: 0.98, h: 1.15, dx: 0, dy: -0.3 } } },
   { id: "catear", slot: "head", icon: "🐱", name: "고양이 귀 머리띠", price: 500, look: "catear",
-    imgs: { front: loadImg("acc_catear_front.png") } }, // 상점 미리보기
+    imgs: { front: loadImg("acc_catear_front.png"), girl: loadImg("acc_girl_catear.png") } }, // 상점 미리보기
   { id: "pinkshirt", slot: "body", icon: "👕", name: "연핑크 티셔츠", price: 500, look: "pink",
-    imgs: { front: loadImg("acc_spinkshirt_front.png") } }, // 상점 미리보기
+    imgs: { front: loadImg("acc_spinkshirt_front.png"), girl: loadImg("acc_girl_pinkshirt.png") } }, // 상점 미리보기
   { id: "skyshirt", slot: "body", icon: "👕", name: "하늘색 티셔츠", price: 500, look: "sky",
-    imgs: { front: loadImg("acc_sskyshirt_front.png") } },
+    imgs: { front: loadImg("acc_sskyshirt_front.png"), girl: loadImg("acc_girl_skyshirt.png") } },
   { id: "blackshirt", slot: "body", icon: "👕", name: "검정색 티셔츠", price: 500, look: "black",
-    imgs: { front: loadImg("acc_sblackshirt_front.png") } },
+    imgs: { front: loadImg("acc_sblackshirt_front.png"), girl: loadImg("acc_girl_blackshirt.png") } },
   { id: "reddress", slot: "body", icon: "👗", name: "빨간 원피스", price: 500, look: "dress", girlOnly: true, // 👧 여자 캐릭터만 보여요
     imgs: { front: loadImg("acc_reddress_front.png") } },
   { id: "blackdress", slot: "body", icon: "👗", name: "검정 원피스", price: 500, look: "bdress", girlOnly: true, // 👧 여자 캐릭터만 보여요
     imgs: { front: loadImg("acc_blackdress_front.png") } },
+  { id: "denimskirt", slot: "body", icon: "👗", name: "청멜빵치마", price: 500, look: "denimskirt", girlOnly: true,
+    imgs: { front: loadImg("acc_denimskirt_front.png") } },
+  { id: "overalls", slot: "body", icon: "👖", name: "청멜빵바지", price: 500, look: "overalls", // 남녀 공용
+    imgs: { front: loadImg("acc_overalls_front.png"), girl: loadImg("acc_overalls_girl.png") } },
   // 🏞️ 마을 배경 (사서 "쓰면" 마을 배경이 바뀌어요, 벗으면 원래 여름 배경)
   { id: "bgspring", slot: "bg", icon: "🌸", name: "봄 배경", price: 1000, bg: "lobby_spring.jpg",
     imgs: { front: loadImg("acc_bg_spring.png") } },
@@ -261,6 +265,16 @@ const LOOK_SETS = {
   "girl+dress":         headWalk("girldress", GIRL_H),
   "girl+ribbon+dress":  headWalk("girldressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
   "girl+catear+dress":  headWalk("girldresscatear", { front: 1.0917, right: 1.0958, back: 1.0667 }),
+  // 👖 청멜빵바지 (남녀 공용) / 👗 청멜빵치마 (여자 전용)
+  "overalls":            headWalk("soveralls", { front: 1.0083, right: 1.0, back: 1.0042 }),
+  "ribbon+overalls":     headWalk("sribbonoveralls", { front: 1.0542, right: 1.0333, back: 1.0583 }),
+  "catear+overalls":     headWalk("scatearoveralls", { front: 1.0333, right: 1.0042, back: 1.0167 }),
+  "girl+overalls":       headWalk("girloveralls", { front: 1.0458, right: 1.05, back: 1.0542 }),
+  "girl+ribbon+overalls": headWalk("girloverallsribbon", { front: 1.125, right: 1.0917, back: 1.0792 }),
+  "girl+catear+overalls": headWalk("girloverallscatear", { front: 1.1042, right: 1.0958, back: 1.075 }),
+  "girl+denimskirt":        headWalk("girldenimskirt", { front: 1.0458, right: 1.05, back: 1.0583 }),
+  "girl+ribbon+denimskirt": headWalk("girldenimskirtribbon", { front: 1.125, right: 1.0917, back: 1.0792 }),
+  "girl+catear+denimskirt": headWalk("girldenimskirtcatear", { front: 1.1042, right: 1.0958, back: 1.075 }),
   // 🖤 검정 원피스 (여자 전용)
   "girl+bdress":         headWalk("girlbdress", GIRL_H),
   "girl+ribbon+bdress":  headWalk("girlbdressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
@@ -555,7 +569,7 @@ function updateLobby() {
 
   // 상점 문에 닿으면 상점 열기 (닿는 순간 한 번만)
   const inHouse = feetOnDoor(SHOP_DOOR); // 상점 문에 닿았을 때만
-  if (inHouse && !wasInHouse) shop = { sel: 0, msg: "", scroll: 0, drag: null, mode: "buy" };
+  if (inHouse && !wasInHouse) { refreshShopItems(); shop = { sel: 0, msg: "", scroll: 0, drag: null, mode: "buy" }; }
   wasInHouse = inHouse;
 
   // 부화소 문에 닿으면 부화소 창 열기 (닿는 순간 한 번만)
@@ -1426,7 +1440,9 @@ if (BEAR_READY) SHOP_ITEMS.push({ icon: "🐻", name: "곰돌이 머리띠", val
   isMax() { return false; } });
 // 👗 꾸미기 용품을 상점 상품으로 (사면 바로 쓰고, 산 뒤엔 눌러서 쓰기/벗기. 같은 칸은 하나만)
 for (const acc of ACCESSORIES) {
-  SHOP_ITEMS.push({ preview: acc.imgs.front, icon: acc.icon, name: acc.name, value: ACC_SLOTS[acc.slot] + " 칸" + (acc.girlOnly ? " · 👧 여자 전용" : ""), color: "#9a4f6a", price: acc.price, drawIcon: true, accId: acc.id,
+  SHOP_ITEMS.push({ icon: acc.icon, name: acc.name, value: ACC_SLOTS[acc.slot] + " 칸", color: "#9a4f6a", price: acc.price, drawIcon: true, accId: acc.id,
+    gender: acc.girlOnly ? "girl" : acc.boyOnly ? "boy" : "", // 👦👧 상점에 누구에게 보일지 ("" = 남녀 공용)
+    get preview() { return wallet.gender === "girl" && acc.imgs.girl ? acc.imgs.girl : acc.imgs.front; }, // 여자면 여자 미리보기
     buy() { wallet.accOwned = wallet.accOwned || {}; wallet.accWear = wallet.accWear || {}; wallet.accOwned[acc.id] = true; wallet.accWear[acc.slot] = acc.id; },
     owned() { return accOwned(acc.id) ? 1 : 0; },
     sell() { delete wallet.accOwned[acc.id]; if (accWorn(acc.slot) === acc.id) delete wallet.accWear[acc.slot]; },
@@ -1434,7 +1450,8 @@ for (const acc of ACCESSORIES) {
     isMax() { return false; } });
 }
 const SHOP_HAT_PRICE = 500;
-const SHOP_EXIT = SHOP_ITEMS.length; // 나가기 버튼 번호 (상품 다음)
+let SHOP_EXIT = SHOP_ITEMS.length; // 나가기 버튼 번호 (상품 다음)
+const ALL_SHOP_ITEMS = SHOP_ITEMS.slice(); // 모든 상품 (성별에 맞는 것만 SHOP_ITEMS 에 담아요)
 
 // 상품 카드 3장과 나가기 버튼 위치
 // 상점 판 그림(원래 크기 1312x1199)을 0.42배로 그려요. 아래 좌표들은 모두 "원래 그림" 기준이에요
@@ -1449,6 +1466,16 @@ const SHOP_GRID = { cols: 3, gap: 8, pad: 6 };
 SHOP_GRID.w = (SHOP_VIEW.w - SHOP_GRID.pad * 2 - SHOP_GRID.gap * (SHOP_GRID.cols - 1)) / SHOP_GRID.cols;
 SHOP_GRID.h = 150;
 const SHOP_LIST = SHOP_ITEMS.filter((it) => !it.hat); // 줄로 보이는 상품들 (모자는 아래 칸 따로)
+// 👦👧 상점을 열 때마다 내 캐릭터 성별에 맞는 상품만 남겨요 (남자: 남자 + 공용, 여자: 여자 + 공용)
+function refreshShopItems() {
+  const g = wallet.gender || "boy";
+  SHOP_ITEMS.length = 0;
+  for (const it of ALL_SHOP_ITEMS) if (!it.gender || it.gender === g) SHOP_ITEMS.push(it);
+  SHOP_LIST.length = 0;
+  for (const it of SHOP_ITEMS) if (!it.hat) SHOP_LIST.push(it);
+  SHOP_EXIT = SHOP_ITEMS.length;
+}
+refreshShopItems();
 function shopMaxScroll() {
   const rows = Math.ceil(SHOP_LIST.length / SHOP_GRID.cols);
   return Math.max(0, SHOP_GRID.pad * 2 + rows * SHOP_GRID.h + (rows - 1) * SHOP_GRID.gap - SHOP_VIEW.h);
