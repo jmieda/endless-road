@@ -213,6 +213,8 @@ const ACCESSORIES = [
     imgs: { front: loadImg("acc_sskyshirt_front.png") } },
   { id: "blackshirt", slot: "body", icon: "👕", name: "검정색 티셔츠", price: 500, look: "black",
     imgs: { front: loadImg("acc_sblackshirt_front.png") } },
+  { id: "reddress", slot: "body", icon: "👗", name: "빨간 원피스", price: 500, look: "dress", girlOnly: true, // 👧 여자 캐릭터만 보여요
+    imgs: { front: loadImg("acc_reddress_front.png") } },
 ];
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
 const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
@@ -246,6 +248,10 @@ const LOOK_SETS = {
   "girl+catear+pink":   headWalk("girlslimcatearpink", GIRL_CATEAR_H),
   "girl+catear+sky":    headWalk("girlslimcatearsky", GIRL_CATEAR_H),
   "girl+catear+black":  headWalk("girlslimcatearblack", GIRL_CATEAR_H),
+  // 👗 빨간 원피스 (여자 전용)
+  "girl+dress":         headWalk("girldress", GIRL_H),
+  "girl+ribbon+dress":  headWalk("girldressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
+  "girl+catear+dress":  headWalk("girldresscatear", { front: 1.0917, right: 1.0958, back: 1.0667 }),
 };
 function currentLookSet() {
   const [head, body] = ["head", "body"].map((slot) => {
@@ -255,7 +261,7 @@ function currentLookSet() {
   if (wallet.gender === "girl") { // 👧 여자: "girl+머리띠+옷" 그림이 있으면 그걸, 없으면 "girl+옷"
     key = ["girl", head, body].filter((k) => k).join("+");
     if (!LOOK_SETS[key]) key = ["girl", body].filter((k) => k).join("+");
-  }
+  } else if (key && !LOOK_SETS[key]) key = head; // 👦 남자는 원피스 그림이 없어서 옷은 그대로
   const set = key && LOOK_SETS[key];
   return set && set.front.img.complete && set.front.img.naturalWidth ? set : null;
 }
@@ -1402,7 +1408,7 @@ if (BEAR_READY) SHOP_ITEMS.push({ icon: "🐻", name: "곰돌이 머리띠", val
   isMax() { return false; } });
 // 👗 꾸미기 용품을 상점 상품으로 (사면 바로 쓰고, 산 뒤엔 눌러서 쓰기/벗기. 같은 칸은 하나만)
 for (const acc of ACCESSORIES) {
-  SHOP_ITEMS.push({ preview: acc.imgs.front, icon: acc.icon, name: acc.name, value: ACC_SLOTS[acc.slot] + " 칸", color: "#9a4f6a", price: acc.price, drawIcon: true, accId: acc.id,
+  SHOP_ITEMS.push({ preview: acc.imgs.front, icon: acc.icon, name: acc.name, value: ACC_SLOTS[acc.slot] + " 칸" + (acc.girlOnly ? " · 👧 여자 전용" : ""), color: "#9a4f6a", price: acc.price, drawIcon: true, accId: acc.id,
     buy() { wallet.accOwned = wallet.accOwned || {}; wallet.accWear = wallet.accWear || {}; wallet.accOwned[acc.id] = true; wallet.accWear[acc.slot] = acc.id; },
     owned() { return accOwned(acc.id) ? 1 : 0; },
     sell() { delete wallet.accOwned[acc.id]; if (accWorn(acc.slot) === acc.id) delete wallet.accWear[acc.slot]; },
