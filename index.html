@@ -221,6 +221,10 @@ const ACCESSORIES = [
     imgs: { front: loadImg("acc_denimskirt_front.png") } },
   { id: "overalls", slot: "body", icon: "👖", name: "청멜빵바지", price: 500, look: "overalls", // 남녀 공용
     imgs: { front: loadImg("acc_overalls_front.png"), girl: loadImg("acc_overalls_girl.png") } },
+  { id: "duffle", slot: "body", icon: "🧥", name: "떡볶이 코트", price: 500, look: "duffle", // 남녀 공용
+    imgs: { front: loadImg("acc_duffle_front.png"), girl: loadImg("acc_duffle_girl.png") } },
+  { id: "padding", slot: "body", icon: "🧥", name: "패딩", price: 500, look: "padding", // 남녀 공용
+    imgs: { front: loadImg("acc_padding_front.png"), girl: loadImg("acc_padding_girl.png") } },
   // 🏞️ 마을 배경 (사서 "쓰면" 마을 배경이 바뀌어요, 벗으면 원래 여름 배경)
   { id: "bgspring", slot: "bg", icon: "🌸", name: "봄 배경", price: 1000, bg: "lobby_spring.jpg",
     imgs: { front: loadImg("acc_bg_spring.png") } },
@@ -275,6 +279,19 @@ const LOOK_SETS = {
   "girl+denimskirt":        headWalk("girldenimskirt", { front: 1.0458, right: 1.05, back: 1.0583 }),
   "girl+ribbon+denimskirt": headWalk("girldenimskirtribbon", { front: 1.125, right: 1.0917, back: 1.0792 }),
   "girl+catear+denimskirt": headWalk("girldenimskirtcatear", { front: 1.1042, right: 1.0958, back: 1.075 }),
+  // 🧥 떡볶이 코트 · 패딩 (남녀 공용)
+  "duffle":               headWalk("sduffle", { front: 1.0083, right: 1.0, back: 1.0042 }),
+  "ribbon+duffle":        headWalk("sribbonduffle", { front: 1.0542, right: 1.0333, back: 1.0583 }),
+  "catear+duffle":        headWalk("scatearduffle", { front: 1.0333, right: 1.0042, back: 1.0167 }),
+  "girl+duffle":          headWalk("girlduffle", { front: 1.0458, right: 1.05, back: 1.0542 }),
+  "girl+ribbon+duffle":   headWalk("girlduffleribbon", { front: 1.125, right: 1.0917, back: 1.0792 }),
+  "girl+catear+duffle":   headWalk("girldufflecatear", { front: 1.1042, right: 1.0958, back: 1.075 }),
+  "padding":              headWalk("spadding", { front: 1.0042, right: 1.0, back: 1.0125 }),
+  "ribbon+padding":       headWalk("sribbonpadding", { front: 1.0542, right: 1.0333, back: 1.0625 }),
+  "catear+padding":       headWalk("scatearpadding", { front: 1.0292, right: 1.0042, back: 1.0208 }),
+  "girl+padding":         headWalk("girlpadding", { front: 1.0458, right: 1.05, back: 1.0625 }),
+  "girl+ribbon+padding":  headWalk("girlpaddingribbon", { front: 1.1208, right: 1.0917, back: 1.0833 }),
+  "girl+catear+padding":  headWalk("girlpaddingcatear", { front: 1.1, right: 1.0958, back: 1.0792 }),
   // 🖤 검정 원피스 (여자 전용)
   "girl+bdress":         headWalk("girlbdress", GIRL_H),
   "girl+ribbon+bdress":  headWalk("girlbdressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
