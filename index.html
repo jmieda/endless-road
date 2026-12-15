@@ -1205,9 +1205,12 @@ function updateHatch() {
   if (hatch.anim === 0) {
     let kind = rollHatch();
     const rolled = PETS.find((q) => q.kind === kind);
-    if (rolled && rolled.max && rolled.level() >= rolled.max) kind = "money"; // 최대 레벨 펫이 또 나오면 돈으로
     hatch.kind = kind;
-    if (kind === "money") {
+    if (rolled && rolled.max && rolled.level() >= rolled.max) { // 🎉 최대 레벨(MAX) 펫이 또 나오면 300원!
+      hatch.kind = "money";
+      wallet.money += MAXED_PET_MONEY;
+      hatch.result = PET_EMOJI[kind] + " " + rolled.name + (eulReul(rolled.name) === "을" ? "은" : "는") + " 이미 MAX라서 " + MAXED_PET_MONEY + "원으로 바꿨어요!";
+    } else if (kind === "money") {
       wallet.money += HATCH_MONEY;
       hatch.result = "💰 펫 대신 " + HATCH_MONEY + "원이 나왔어요!";
     } else {
@@ -1377,7 +1380,8 @@ const HATCH_TABLE = [ // 합계 100 (펫은 모두 똑같이 11%)
   { kind: "ferret",  chance: 11 },
   { kind: "phoenix", chance: 11 }, // 🐦‍🔥 불사조 (최대 레벨인 펫이 나오면 대신 돈)
 ];
-const HATCH_MONEY = 100;
+const HATCH_MONEY = 100;      // 알에서 펫 대신 돈이 나올 때
+const MAXED_PET_MONEY = 300;  // 이미 MAX(Lv.5)인 펫이 또 나올 때
 
 // 최고 기록 갱신 (점수가 더 높을 때만)
 function updateBest() {
