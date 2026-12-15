@@ -849,8 +849,10 @@ const dragon = { kind: "dragon", x: 1000, y: 420, tx: 0, ty: 0, wait: 60, hop: 0
 const ferret = { kind: "ferret", x: 820, y: 700, tx: 0, ty: 0, wait: 50, hop: 0, flip: false, speed: 1.8 }; // 족제비는 재빨라요
 const bird = { kind: "bird", x: 900, y: 380, tx: 0, ty: 0, wait: 40, hop: 0, flip: false, speed: 1.7 };
 const phoenix = { kind: "phoenix", x: 640, y: 560, tx: 0, ty: 0, wait: 45, hop: 0, flip: false, speed: 1.6 }; // 🐦‍🔥 불사조
-const lobbyPets = [pet, fox, turtle, rhino, bird, cat, dragon, ferret, phoenix];
-const PET_LEVEL_KEY = { rabbit: "petLevel", fox: "foxLevel", turtle: "turtleLevel", rhino: "rhinoLevel", cat: "catLevel", dragon: "dragonLevel", ferret: "ferretLevel", bird: "birdLevel", phoenix: "phoenixLevel" }; // 저장 이름
+const hedgehog = { kind: "hedgehog", x: 700, y: 650, tx: 0, ty: 0, wait: 70, hop: 0, flip: false, speed: 1.0 }; // 🦔 고슴도치는 종종종
+const pig = { kind: "pig", x: 760, y: 480, tx: 0, ty: 0, wait: 90, hop: 0, flip: false, speed: 1.2 };            // 🐷 아기돼지
+const lobbyPets = [pet, fox, turtle, rhino, bird, cat, dragon, ferret, phoenix, hedgehog, pig];
+const PET_LEVEL_KEY = { rabbit: "petLevel", fox: "foxLevel", turtle: "turtleLevel", rhino: "rhinoLevel", cat: "catLevel", dragon: "dragonLevel", ferret: "ferretLevel", bird: "birdLevel", phoenix: "phoenixLevel", hedgehog: "hedgehogLevel", pig: "pigLevel" }; // 저장 이름
 // 👀 구경하기: 저장은 그대로 두고, 화면에만 모든 펫과 꾸미기 용품을 보여줘요 (능력치는 안 바뀌어요)
 let previewMode = false;
 function petLevelOf(p) {
@@ -922,9 +924,11 @@ const PET_VIEWS = {
   rhino:  petViews("rhino",  [0.967, 0.91, 0.862]),
   ferret: petViews("ferret", [0.988, 0.899, 0.869]),
   bird:   petViews("unicorn", [0.98, 0.888, 0.883]), // 🦄 유니콘 (예전 파랑새 자리: 저장 이름은 그대로 bird)
+  hedgehog: petViews("hedgehog", [0.895, 0.859, 0.842]), // 🦔 고슴도치 (가시 방패)
+  pig:    petViews("pig", [0.895, 0.853, 0.842]),         // 🐷 아기돼지 (행운 동전)
 };
-const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐻", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦄", phoenix: "🐦‍🔥" };
-const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 64, rhino: 62, cat: 46, dragon: 66, ferret: 62, bird: 64, phoenix: 66 }; // 레벨 글씨를 머리 위 어디에 쓸지
+const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐻", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦄", phoenix: "🐦‍🔥", hedgehog: "🦔", pig: "🐷" };
+const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 64, rhino: 62, cat: 46, dragon: 66, ferret: 62, bird: 64, phoenix: 66, hedgehog: 60, pig: 60 }; // 레벨 글씨를 머리 위 어디에 쓸지
 const RABBIT = { frames: 4, h: 64 }; // 옆모습 기준 화면 키 (클수록 펫이 커져요)
 // (x, y) = 발밑, flipRight = 오른쪽을 보게 뒤집기, frame = 몇 번째 그림, view = "side" / "front" / "back"
 function drawAnimal(kind, x, y, h, frame, flipRight, view) {
@@ -973,7 +977,7 @@ const PET_BTN = { x: W + OFF - 128, y: 64, w: 108, h: 34 };     // 마을 오른
 function petCloseRect() { return { x: W / 2 - 80, y: 626, w: 160, h: 44 }; }
 // 🐾 무기 펫: 만나면 그 무기가 열리고(서바이벌 시작 무기로 고를 수 있어요),
 //    또 만나면 그 무기 공격력·공격 빈도가 아주 조금씩 올라가요 (게임 안 능력이 훨씬 더 커요)
-const PET_WEAPON = { ferret: "laser", bird: "spear", dragon: "bolt", cat: "orbit", fox: "aura", phoenix: "fire" };
+const PET_WEAPON = { ferret: "laser", bird: "spear", dragon: "bolt", cat: "orbit", fox: "aura", phoenix: "fire", hedgehog: "shield", pig: "coin" };
 const PET_WEAPON_MAX = 5;      // 무기 펫은 최대 5레벨
 const PET_WEAPON_STEP = 0.03;  // 레벨마다 +3% (최대 +15%)
 const RABBIT_LUCK_PER_LV = 0.07; // 🐰 토끼 🍀 행운: 레벨업 카드가 4장 나올 확률 +7% (최대 Lv.5 → 35%)
@@ -1000,6 +1004,10 @@ const PETS = [ // 펫 목록
     ability: (lv) => petWeaponText("phoenix", lv) },
   { kind: "ferret", name: "흰족제비", level: () => wallet.ferretLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("ferret", lv) },
+  { kind: "hedgehog", name: "고슴도치", level: () => wallet.hedgehogLevel || 0, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => petWeaponText("hedgehog", lv) },
+  { kind: "pig", name: "아기돼지", level: () => wallet.pigLevel || 0, get max() { return PET_WEAPON_MAX; },
+    ability: (lv) => petWeaponText("pig", lv) },
 ];
 // 👤 캐릭터 설정 (남자 / 여자)
 const CHAR_BTN = { x: -OFF + 14, y: 136, w: 160, h: 36 }; // 왼쪽 위 (처음부터 버튼 아래)
@@ -1070,9 +1078,10 @@ function drawPetSilhouette(kind, x, y, h) {
   ctx.drawImage(silCanvas, 0, 0, 256 * fw / fh, 256, x - w * v.footX, y - h * v.footY, w, h);
 }
 // 🐾 펫 카드 자리 (나의 펫 / 도감 같이 써요): 한 줄에 3마리씩, 3줄
-function petCardRect(i) {
-  const px = -170, py = 95, pw = W + 340, gap = 14, cw = (pw - 40 - gap * 2) / 3;
-  return { x: px + 20 + (i % 3) * (cw + gap), y: py + 62 + Math.floor(i / 3) * 144, w: cw, h: 134 };
+const PETWIN = { px: W / 2 - 560, py: 95, pw: 1120, ph: 610 }; // 펫 창 (넓은 화면을 써요)
+function petCardRect(i) { // 한 줄에 4마리씩, 3줄
+  const { px, py, pw } = PETWIN, gap = 14, cw = (pw - 40 - gap * 3) / 4;
+  return { x: px + 20 + (i % 4) * (cw + gap), y: py + 62 + Math.floor(i / 4) * 144, w: cw, h: 134 };
 }
 // 펫마다 부화 확률 (%)
 function hatchChance(kind) { const h = HATCH_TABLE.find((q) => q.kind === kind); return h ? h.chance : 0; }
@@ -1081,7 +1090,7 @@ function drawDexWindow() {
   if (!dexWin) return;
   ctx.fillStyle = "rgba(0,0,0,0.7)";
   ctx.fillRect(-OFF, 0, SW, H);
-  const px = -170, py = 95, pw = W + 340, ph = 610;
+  const { px, py, pw, ph } = PETWIN;
   ctx.fillStyle = "#3f4a2a"; ctx.fillRect(px, py, pw, ph);
   ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 4; ctx.strokeRect(px, py, pw, ph);
   ctx.textAlign = "center";
@@ -1118,7 +1127,7 @@ function drawPetWindow() {
   if (!petWin) return;
   ctx.fillStyle = "rgba(0,0,0,0.7)";
   ctx.fillRect(-OFF, 0, SW, H);
-  const px = -170, py = 95, pw = W + 340, ph = 610; // 넓은 화면을 써서 펫 카드를 2줄로
+  const { px, py, pw, ph } = PETWIN;
   ctx.fillStyle = "#5b3d22"; ctx.fillRect(px, py, pw, ph);
   ctx.strokeStyle = "#ffd27a"; ctx.lineWidth = 4; ctx.strokeRect(px, py, pw, ph);
   ctx.textAlign = "center";
@@ -1331,9 +1340,9 @@ function storageSet(key, value) {
 }
 
 // 지갑: 가진 돈과 상점에서 영구로 올린 공격력
-const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, phoenixLevel: 0, gender: "boy", hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
+const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, phoenixLevel: 0, hedgehogLevel: 0, pigLevel: 0, gender: "boy", hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
 const wallet = Object.assign({}, WALLET_START, storageGet(SAVE_KEY) || {});
-for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel", "rhinoLevel", "turtleLevel", "phoenixLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
+for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel", "rhinoLevel", "turtleLevel", "phoenixLevel", "hedgehogLevel", "pigLevel"]) wallet[k] = Math.min(5, wallet[k] || 0); // 무기 펫은 최대 5
 
 // 상점에서 산 것이 반영된 "시작 능력치"
 function startAttack() { return PLAYER_ATTACK + wallet.bonusAttack + petAttack(); }
@@ -1368,17 +1377,19 @@ const RHINO_HP_PER_LV = 50;   // 🦏 코뿔소 레벨마다 최대 체력 +50
 function startMaxHp() { return 100 + wallet.rhinoLevel * RHINO_HP_PER_LV; }
 const FERRET_MAX = 5;         // 🤍 흰족제비는 최대 5레벨 (레벨마다 추격 파이어볼 +1, 아주 희귀해요)
 const BIRD_SPEED_PER_LV = 0.1; // 🐦 파랑새 레벨마다 공격속도(파이어볼 날아가는 속도) +10%
-const HATCH_TABLE = [ // 합계 100 (펫은 모두 똑같이 11%)
-  { kind: "money",   chance: 1 },  // 펫 대신 100원 (아주 가끔)
-  { kind: "rabbit",  chance: 11 },
-  { kind: "fox",     chance: 11 },
-  { kind: "turtle",  chance: 11 }, // 🐻 곰
-  { kind: "rhino",   chance: 11 },
-  { kind: "bird",    chance: 11 }, // 🦄 유니콘
-  { kind: "cat",     chance: 11 }, // 🐹 햄스터
-  { kind: "dragon",  chance: 11 },
-  { kind: "ferret",  chance: 11 },
-  { kind: "phoenix", chance: 11 }, // 🐦‍🔥 불사조 (최대 레벨인 펫이 나오면 대신 돈)
+const HATCH_TABLE = [ // 합계 100 (펫 11마리 모두 똑같이 9%)
+  { kind: "money",    chance: 1 },  // 펫 대신 100원 (아주 가끔)
+  { kind: "rabbit",   chance: 9 },
+  { kind: "fox",      chance: 9 },
+  { kind: "turtle",   chance: 9 }, // 🐻 곰
+  { kind: "rhino",    chance: 9 },
+  { kind: "bird",     chance: 9 }, // 🦄 유니콘
+  { kind: "cat",      chance: 9 }, // 🐹 햄스터
+  { kind: "dragon",   chance: 9 },
+  { kind: "ferret",   chance: 9 },
+  { kind: "phoenix",  chance: 9 }, // 🐦‍🔥 불사조
+  { kind: "hedgehog", chance: 9 }, // 🦔 고슴도치
+  { kind: "pig",      chance: 9 }, // 🐷 아기돼지 (최대 레벨인 펫이 나오면 대신 돈)
 ];
 const HATCH_MONEY = 100;      // 알에서 펫 대신 돈이 나올 때
 const MAXED_PET_MONEY = 300;  // 이미 MAX(Lv.5)인 펫이 또 나올 때
@@ -1943,7 +1954,7 @@ document.addEventListener("keydown", (e) => {
     if (["ArrowRight", "d", "D"].includes(e.key)) svChooseMove(1);
     if (e.key === "Enter" || e.key === " ") svChooseStart();
     if (e.key === "Escape") goToVillage();
-    if (["1", "2", "3", "4", "5", "6"].includes(e.key)) svChoose(Number(e.key) - 1);
+    if (["1", "2", "3", "4", "5", "6", "7", "8"].includes(e.key)) svChoose(Number(e.key) - 1);
     if (e.key.startsWith("Arrow")) e.preventDefault();
     return;
   }
@@ -3030,6 +3041,8 @@ const SV_WEAPONS = {
   orbit:  { icon: "🌀", name: "회전 별",    desc: "내 주위를 돌며 닿는 적 공격 · 레벨마다 +1개", pair: "haste", evo: "🌟 은하수", evoDesc: "별 8개가 더 빠르게 돌아요" },
   bolt:   { icon: "⚡", name: "번개",       desc: "가끔 아무 적에게 번개 · 레벨마다 +1번", pair: "magnet", evo: "⛈️ 천둥구름", evoDesc: "번개가 쉬지 않고 떨어져요" },
   aura:   { icon: "🔮", name: "신비한 오라", desc: "주변 적에게 피해 + 느리게 · 레벨마다 넓게", pair: "vigor", evo: "🌌 우주 오라", evoDesc: "아주 넓은 오라 + 더 느리게 + 적이 닿아 있으면 체력 회복" },
+  shield: { icon: "🛡️", name: "가시 방패", desc: "바라보는 쪽을 쾅! 멀리 밀쳐내요 · 레벨마다 넓고 세게", pair: "guard", evo: "🏰 철벽 방패", evoDesc: "사방을 쾅! + 나에게 닿는 적은 가시에 찔려요" },
+  coin:   { icon: "🪙", name: "행운 동전", desc: "가까운 적들에게 동전 던지기 · 레벨마다 +1개 · 가끔 황금 동전(3배)", pair: "luck", evo: "💰 황금비", evoDesc: "하늘에서 동전 비가 쏟아져 펑! 터져요" },
 };
 // ✨ 능력 (모든 무기를 강하게)
 const SV_PASSIVES = {
@@ -3039,6 +3052,8 @@ const SV_PASSIVES = {
   vigor:  { icon: "❤️", name: "체력",   desc: "최대 체력 +20" },
   boots:  { icon: "👟", name: "신발",   desc: "이동속도 +8%" },
   magnet: { icon: "🧲", name: "자석",   desc: "구슬 끌어당기기 +30%" },
+  guard:  { icon: "🛡️", name: "방어",   desc: "받는 피해 -6%" },
+  luck:   { icon: "🍀", name: "행운",   desc: "치명타 확률 +5% · 치명타는 피해 2배!" },
 };
 // 💥 무기 공격력 (내 공격력에 곱해요)
 //   멀리서 쏘는 무기(원거리)는 안전한 대신 약하게, 가까이 붙어야 하는 무기(근거리)는 세게!
@@ -3051,7 +3066,14 @@ const SV_POWER = {
   laser: 1.6, laserEvo: 2.3,  // 🗡️ 레이저 소드 / 🌪️ 회오리 소드
   orbit: 0.8,                 // 🌀 회전 별 (닿을 때마다)
   aura: 0.42, auraEvo: 0.58,  // 🔮 신비한 오라 (계속)
+  shield: 1.4, shieldEvo: 1.9, // 🛡️ 가시 방패 / 🏰 철벽 방패 (밀쳐내기)
+  thorn: 0.5,                 // 🏰 철벽 방패 가시 (닿은 적)
+  // 🏹 원거리
+  coin: 0.75, coinEvo: 0.9,   // 🪙 행운 동전 / 💰 황금비 (황금 동전은 3배)
 };
+const SV_GOLD_COIN = 0.15;     // 황금 동전이 나올 확률 (💰 황금비는 0.2)
+const SV_GUARD_PER_LV = 0.06;  // 🛡️ 방어: 받는 피해 -6%씩
+const SV_LUCK_PER_LV = 0.05;   // 🍀 행운: 치명타 확률 +5%씩
 function svW(id) { return S.weapons[id] || 0; }                       // 무기 레벨 (없으면 0)
 function svP(id) { return S.passives[id] || 0; }                      // 능력 레벨
 // id를 주면 그 무기 펫 보너스(레벨마다 +3%)도 더해요
@@ -3092,7 +3114,7 @@ function startSurvive() {
     level: 1, xp: 0, cards: null, cardSel: 0, pendingLevels: 0,
     boss: null, bossCount: 0, bossWarn: 0,
     weapons: {}, passives: {}, evolved: {},
-    timers: { fire: 0, laser: 0, spear: 0, bolt: 0, aura: 0 }, orbitAngle: 0,
+    timers: { fire: 0, laser: 0, spear: 0, bolt: 0, aura: 0, shield: 0, coin: 0 }, orbitAngle: 0, shieldFx: null, rain: [],
     fireQueue: 0, fireGap: 0, laser: null,
     best: Number(storageGet(SURVIVE_BEST_KEY) || 0),
   };
@@ -3107,10 +3129,10 @@ function eulReul(word) { const c = word.charCodeAt(word.length - 1) - 0xac00; re
 function svWeaponPet(id) { return Object.keys(PET_WEAPON).find((k) => PET_WEAPON[k] === id); }
 function svPetLv(id) { const k = svWeaponPet(id); return k ? Math.min(PET_WEAPON_MAX, wallet[PET_LEVEL_KEY[k]] || 0) : 0; }
 function svUnlocked(id) { return id === "fire" || svPetLv(id) > 0; } // 파이어볼은 처음부터 열려 있어요
-function svChooseRect(i) { // 시작 무기 칸 (가운데 칸 기준 좌표)
-  const n = Object.keys(SV_WEAPONS).length, w = 196, h = 300, gap = 14;
-  const x0 = SW / 2 - (n * w + (n - 1) * gap) / 2;
-  return { x: x0 + i * (w + gap) - OFF, y: H / 2 - 135, w, h };
+function svChooseRect(i) { // 시작 무기 칸 (가운데 칸 기준 좌표): 한 줄에 4개씩 2줄
+  const cols = 4, w = 300, h = 150, gap = 14;
+  const x0 = SW / 2 - (cols * w + (cols - 1) * gap) / 2;
+  return { x: x0 + (i % cols) * (w + gap) - OFF, y: H / 2 - 140 + Math.floor(i / cols) * (h + 12), w, h };
 }
 function svChoose(i) { // 칸을 누르면 고르기만 해요 (시작은 "시작하기" 버튼으로)
   const id = Object.keys(SV_WEAPONS)[i];
@@ -3125,7 +3147,7 @@ function svChooseStart() { // ▶ 시작하기
 }
 function svChooseButtonRect(i) { // 0: 시작하기, 1: 마을로 돌아가기 (가운데 칸 기준 좌표)
   const w = 230, h = 58, gap = 24;
-  return { x: W / 2 - w - gap / 2 + i * (w + gap), y: H / 2 + 205, w, h };
+  return { x: W / 2 - w - gap / 2 + i * (w + gap), y: H / 2 + 213, w, h };
 }
 function svChooseMove(d) { // 열린 무기 사이에서만 왔다 갔다
   const ids = Object.keys(SV_WEAPONS);
@@ -3151,6 +3173,10 @@ function svNearest(maxDist, fromX, fromY) {
 // 적(또는 보스)에게 피해
 function svHit(t, dmg) {
   if (!t || t.hp <= 0) return;
+  if (svP("luck") > 0 && Math.random() < SV_LUCK_PER_LV * svP("luck")) { // 🍀 치명타! 피해 2배
+    dmg *= 2;
+    if (S.texts.length < 30) svText("💥" + dmg, t.x, t.y - t.r - 8, "#ffe14d", 15);
+  }
   t.hp -= dmg; t.flash = 6;
   if (t === S.boss && t.hp <= 0) svKillBoss();
 }
@@ -3277,7 +3303,7 @@ function svKillBoss() {
 }
 function svHurt(amount) {
   if (S.hurt > 0 || S.phase !== "play") return;
-  amount = Math.max(1, Math.round(amount * (1 - player.defense)));
+  amount = Math.max(1, Math.round(amount * (1 - player.defense) * (1 - SV_GUARD_PER_LV * svP("guard")))); // 🐻 곰 방어력 + 🛡️ 방어 능력
   player.hp -= amount;
   S.hurt = SV.hurtTime;
   svText("-" + amount, S.px, S.py - 60, "#ff6b6b", 20);
@@ -3307,6 +3333,24 @@ function svLaserInfo() {
   const lv = svW("laser"), evo = svEvolved("laser");
   return { len: evo ? 270 : 160 + 22 * lv, arc: evo ? Math.PI * 2 : (90 + 15 * lv) * Math.PI / 180,
     dur: Math.max(8, Math.round((evo ? 26 : 16) / Math.min(2, svProj()))), cd: evo ? 45 : 95 - 6 * lv, dmg: evo ? SV_POWER.laserEvo : SV_POWER.laser };
+}
+// 🪙 동전 그리기 (빙글빙글 돌아서 납작해졌다 둥글어졌다)
+function svDrawCoin(x, y, r, gold, spin) {
+  const sx = Math.max(0.25, Math.abs(Math.cos(spin)));
+  ctx.save(); ctx.translate(x, y); ctx.scale(sx, 1);
+  if (gold) { ctx.shadowColor = "#ffe14d"; ctx.shadowBlur = 16; }
+  ctx.fillStyle = gold ? "#ffd21f" : "#e0a83a";
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.shadowBlur = 0; ctx.lineWidth = 2.5; ctx.strokeStyle = gold ? "#fff6b0" : "#8a5a10"; ctx.stroke();
+  ctx.fillStyle = gold ? "#fff6b0" : "#ffd27a";
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.5, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+// 🛡️ 가시 방패: 반지름, 각도, 쉬는 시간, 밀어내는 거리
+function svShieldInfo() {
+  const lv = svW("shield"), evo = svEvolved("shield");
+  return { r: evo ? 170 : 100 + 12 * lv, arc: evo ? Math.PI * 2 : (110 + 12 * lv) * Math.PI / 180,
+    cd: evo ? 55 : 78 - 4 * lv, dmg: evo ? SV_POWER.shieldEvo : SV_POWER.shield, push: evo ? 90 : 70 };
 }
 function svAngleDiff(a) { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; } // 0 ~ 한 바퀴로 맞춰요
 
@@ -3414,6 +3458,72 @@ function svFireWeapons() {
       T.aura = svCd(evo ? 20 : 30, "aura");
     }
   }
+  // 🛡️ 가시 방패 / 🏰 철벽 방패: 바라보는 쪽(진화하면 사방)을 쾅! 하고 멀리 밀쳐내요
+  if (svW("shield") > 0) {
+    const Sh = svShieldInfo();
+    T.shield--;
+    if (T.shield <= 0) {
+      const face = Math.atan2(S.fy, S.fx), dmg = svDmg(Sh.dmg, "shield");
+      for (const e of svTargets()) {
+        if (e.hp <= 0) continue;
+        const ex = e.x - S.px, ey = e.y - (S.py + 10), d = Math.hypot(ex, ey) || 1;
+        if (d > Sh.r + e.r) continue;
+        if (Sh.arc < Math.PI * 2) {
+          let diff = Math.atan2(ey, ex) - face;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          if (Math.abs(diff) > Sh.arc / 2 + Math.min(0.6, e.r / d)) continue;
+        }
+        svHit(e, dmg);
+        const push = e === S.boss ? 12 : Sh.push; // 👑 보스는 조금만 밀려요
+        e.x += ex / d * push; e.y += ey / d * push;
+      }
+      S.shieldFx = { a: face, arc: Sh.arc, r: Sh.r, life: 14, evo: svEvolved("shield") };
+      T.shield = svCd(Sh.cd, "shield");
+    }
+    if (svEvolved("shield")) { // 🌵 가시: 나에게 닿은 적은 찔려요 (같은 적은 0.5초마다)
+      for (const e of svTargets()) {
+        if (e.thorn > 0) { e.thorn--; continue; }
+        if (e.hp > 0 && touching(e.x, e.y, e.r, S.px, S.py + 10, 34)) { svHit(e, svDmg(SV_POWER.thorn, "shield")); e.thorn = 30; }
+      }
+    }
+  }
+  if (S.shieldFx && --S.shieldFx.life <= 0) S.shieldFx = null;
+  // 🪙 행운 동전 / 💰 황금비
+  if (svW("coin") > 0) {
+    T.coin--;
+    const evo = svEvolved("coin");
+    if (T.coin <= 0) {
+      if (evo) { // 💰 하늘에서 동전 비! 화면 안의 적들 위로 떨어져서 펑
+        const onScreen = svTargets().filter((e) => e.hp > 0 && Math.abs(e.x - S.px) < SW / 2 && Math.abs(e.y - S.py) < H / 2);
+        for (let i = 0; i < 6 && onScreen.length; i++) {
+          const e = onScreen.splice(Math.floor(Math.random() * onScreen.length), 1)[0];
+          S.rain.push({ x: e.x + (Math.random() - 0.5) * 20, y: e.y, t: 0, fall: 18, gold: Math.random() < 0.2 });
+        }
+        T.coin = svCd(45, "coin");
+      } else { // 🪙 가까운 적들에게 하나씩 던져요
+        const near = svTargets().filter((e) => e.hp > 0 && Math.hypot(e.x - S.px, e.y - S.py) < SV.range)
+          .sort((a, b) => Math.hypot(a.x - S.px, a.y - S.py) - Math.hypot(b.x - S.px, b.y - S.py));
+        if (near.length) {
+          for (let i = 0; i < svW("coin"); i++) {
+            const e = near[i % near.length], gold = Math.random() < SV_GOLD_COIN;
+            const a = Math.atan2(e.y - S.py, e.x - S.px) + (i >= near.length ? (Math.random() - 0.5) * 0.4 : 0), sp = 8 * svProj();
+            S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: gold ? 11 : 8, coin: true, gold, spin: 0,
+              damage: svDmg(SV_POWER.coin, "coin") * (gold ? 3 : 1), life: 90 });
+          }
+          T.coin = svCd(70, "coin");
+        }
+      }
+    }
+  }
+  for (const c of S.rain) {
+    c.t++;
+    if (c.t === c.fall) {
+      svSplash(c.x, c.y, c.gold ? 70 : 55, svDmg(SV_POWER.coinEvo, "coin") * (c.gold ? 3 : 1));
+      S.bolts.push({ x: c.x, y: c.y, life: 10, boom: c.gold ? 70 : 55, gold: true });
+    }
+  }
+  S.rain = S.rain.filter((c) => c.t < c.fall);
   // 🌀 회전 별 / 🌟 은하수: 닿는 적에게 피해 (같은 적은 잠깐 쉬었다가)
   if (svW("orbit") > 0) {
     const o = svOrbitInfo();
@@ -3733,6 +3843,34 @@ function drawSurvive() {
     ctx.beginPath(); ctx.moveTo(cx + Math.cos(cur) * 24, cy + Math.sin(cur) * 24); ctx.lineTo(cx + Math.cos(cur) * Z.len, cy + Math.sin(cur) * Z.len); ctx.stroke();
     ctx.restore();
   }
+  // 🛡️ 가시 방패 쾅!
+  if (S.shieldFx) {
+    const F = S.shieldFx, cx = SW / 2, cy = H / 2 + 10, k = F.life / 14, rr = F.r * (1.08 - 0.25 * k);
+    const full = F.arc >= Math.PI * 2;
+    ctx.save();
+    ctx.globalAlpha = 0.45 * k; ctx.fillStyle = F.evo ? "#ffcf3a" : "#c8d4e8";
+    ctx.beginPath();
+    if (full) ctx.arc(cx, cy, rr, 0, Math.PI * 2);
+    else { ctx.moveTo(cx, cy); ctx.arc(cx, cy, rr, F.a - F.arc / 2, F.a + F.arc / 2); ctx.closePath(); }
+    ctx.fill();
+    ctx.globalAlpha = k; ctx.strokeStyle = F.evo ? "#fff3a0" : "#ffffff"; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.arc(cx, cy, rr, full ? 0 : F.a - F.arc / 2, full ? Math.PI * 2 : F.a + F.arc / 2); ctx.stroke();
+    ctx.font = "34px sans-serif"; ctx.textAlign = "center";
+    if (full) for (let q = 0; q < 4; q++) { const a = q * Math.PI / 2 + Math.PI / 4; ctx.fillText("🛡️", cx + Math.cos(a) * rr * 0.7, cy + Math.sin(a) * rr * 0.7 + 12); }
+    else ctx.fillText("🛡️", cx + Math.cos(F.a) * rr * 0.62, cy + Math.sin(F.a) * rr * 0.62 + 12);
+    ctx.restore();
+  }
+  if (svEvolved("shield")) { // 🌵 가시 테두리
+    ctx.save(); ctx.strokeStyle = "rgba(255,207,58,0.55)"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (let q = 0; q <= 24; q++) { const a = q * Math.PI / 12, r = q % 2 ? 30 : 40; const x = SW / 2 + Math.cos(a) * r, y = H / 2 + 10 + Math.sin(a) * r; q ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+    ctx.stroke(); ctx.restore();
+  }
+  // 💰 황금비: 떨어지는 동전
+  for (const c of S.rain) {
+    const x = c.x - camX, y = c.y - camY - 300 * (1 - c.t / c.fall);
+    svDrawCoin(x, y, c.gold ? 15 : 11, c.gold, c.t * 0.4);
+  }
   // 🌀 회전 별
   if (svW("orbit") > 0) {
     const o = svOrbitInfo(), evo = svEvolved("orbit");
@@ -3758,6 +3896,7 @@ function drawSurvive() {
       ctx.restore();
       continue;
     }
+    if (b.coin) { b.spin += 0.35; svDrawCoin(x, y, b.r, b.gold, b.spin); continue; } // 🪙 동전
     if (b.homing && IMG.homing.complete && IMG.homing.naturalWidth) {
       ctx.save(); ctx.translate(x, y); ctx.rotate(b.spin);
       if (b.pierce) { ctx.shadowColor = "#7ff"; ctx.shadowBlur = 12; }
@@ -3769,7 +3908,7 @@ function drawSurvive() {
     const x = z.x - camX, y = z.y - camY;
     ctx.globalAlpha = z.life / 12;
     if (z.boom) {
-      ctx.fillStyle = "rgba(255,140,40,0.5)";
+      ctx.fillStyle = z.gold ? "rgba(255,215,60,0.55)" : "rgba(255,140,40,0.5)";
       ctx.beginPath(); ctx.arc(x, y, z.boom * (1.2 - z.life / 12), 0, Math.PI * 2); ctx.fill();
     } else {
       ctx.strokeStyle = z.big ? "#c9a4ff" : "#fff36b"; ctx.lineWidth = z.big ? 7 : 5;
@@ -3900,35 +4039,36 @@ function drawSurvive() {
   if (S.phase === "choose") { // ⚔️ 시작 무기 고르기
     ctx.fillStyle = "rgba(0,0,0,0.65)"; ctx.fillRect(-OFF, 0, SW, H);
     ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.font = "bold 38px sans-serif";
-    ctx.fillText("⚔️ 시작 무기를 골라요!", W / 2, H / 2 - 190);
+    ctx.fillText("⚔️ 시작 무기를 골라요!", W / 2, H / 2 - 200);
     ctx.fillStyle = "#ddd"; ctx.font = "16px sans-serif";
-    ctx.fillText("펫을 만나면 새 무기가 열려요 · 다른 무기는 레벨업 카드로도 얻을 수 있어요", W / 2, H / 2 - 155);
+    ctx.fillText("펫을 만나면 새 무기가 열려요 · 다른 무기는 레벨업 카드로도 얻을 수 있어요", W / 2, H / 2 - 165);
     Object.keys(SV_WEAPONS).forEach((id, i) => {
       const r = svChooseRect(i), d = SV_WEAPONS[id], open = svUnlocked(id), on = open && S.chooseSel === i;
       ctx.fillStyle = !open ? "#2b2b2b" : on ? "#8a5a33" : "#5b3d22"; ctx.fillRect(r.x, r.y, r.w, r.h);
       ctx.strokeStyle = on ? "#ffe14d" : open ? "#c9954f" : "#555"; ctx.lineWidth = on ? 5 : 3; ctx.strokeRect(r.x, r.y, r.w, r.h);
       ctx.globalAlpha = open ? 1 : 0.35;
-      ctx.fillStyle = "#fff"; ctx.font = "68px sans-serif"; ctx.fillText(d.icon, r.x + r.w / 2, r.y + 95);
-      ctx.font = "bold 21px sans-serif"; ctx.fillText(d.name, r.x + r.w / 2, r.y + 140, r.w - 14);
-      ctx.fillStyle = "#e8e8e8"; ctx.font = "14px sans-serif";
-      d.desc.split(" · ").forEach((t, k) => ctx.fillText(t, r.x + r.w / 2, r.y + 172 + k * 20, r.w - 14));
+      ctx.textAlign = "center"; ctx.fillStyle = "#fff"; ctx.font = "54px sans-serif"; ctx.fillText(d.icon, r.x + 52, r.y + 78);
+      ctx.textAlign = "left"; ctx.font = "bold 21px sans-serif"; ctx.fillText(d.name, r.x + 100, r.y + 36, r.w - 108);
+      ctx.fillStyle = "#e8e8e8"; ctx.font = "13px sans-serif";
+      d.desc.split(" · ").forEach((t, k) => ctx.fillText(t, r.x + 100, r.y + 62 + k * 19, r.w - 108));
       ctx.globalAlpha = 1;
       const k = svWeaponPet(id), pet = k && PETS.find((p) => p.kind === k);
+      ctx.textAlign = "center";
       if (!open) {
-        ctx.font = "40px sans-serif"; ctx.fillText("🔒", r.x + r.w / 2, r.y + 240);
+        ctx.font = "34px sans-serif"; ctx.fillText("🔒", r.x + 52, r.y + 80);
         ctx.fillStyle = "#bbb"; ctx.font = "bold 14px sans-serif";
-        ctx.fillText(PET_EMOJI[k] + " " + pet.name + eulReul(pet.name) + " 만나면 열려요", r.x + r.w / 2, r.y + r.h - 18, r.w - 10);
+        ctx.fillText(PET_EMOJI[k] + " " + pet.name + eulReul(pet.name) + " 만나면 열려요", r.x + r.w / 2, r.y + r.h - 14, r.w - 10);
       } else {
-        ctx.fillStyle = "#ffd84d"; ctx.font = "bold 15px sans-serif";
+        ctx.fillStyle = "#ffd84d"; ctx.font = "bold 14px sans-serif";
         ctx.fillText(svPetLv(id) > 0 ? PET_EMOJI[k] + " Lv." + svPetLv(id) + " · 힘·빈도 +" + Math.round(svPetLv(id) * PET_WEAPON_STEP * 100) + "%" : "기본 무기",
-          r.x + r.w / 2, r.y + r.h - 18, r.w - 10);
+          r.x + r.w / 2, r.y + r.h - 14, r.w - 10);
       }
-      if (open) { ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = "bold 14px sans-serif"; ctx.fillText(String(i + 1), r.x + 16, r.y + 22); }
+      if (open) { ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.font = "bold 14px sans-serif"; ctx.fillText(String(i + 1), r.x + 14, r.y + 20); }
     });
     const sel = SV_WEAPONS[Object.keys(SV_WEAPONS)[S.chooseSel]];
     ctx.font = "bold 20px sans-serif";
-    if (S.chooseMsg) { ctx.fillStyle = "#ffb0b0"; ctx.fillText(S.chooseMsg, W / 2, H / 2 + 192); }
-    else { ctx.fillStyle = "#fff"; ctx.fillText("고른 무기: " + sel.icon + " " + sel.name, W / 2, H / 2 + 192); }
+    if (S.chooseMsg) { ctx.fillStyle = "#ffb0b0"; ctx.fillText(S.chooseMsg, W / 2, H / 2 + 200); }
+    else { ctx.fillStyle = "#fff"; ctx.fillText("고른 무기: " + sel.icon + " " + sel.name, W / 2, H / 2 + 200); }
     [["▶ 시작하기", "#3a8f4e"], ["🏠 마을로 돌아가기", "#8f4a2f"]].forEach(([label, col], i) => {
       const b = svChooseButtonRect(i);
       ctx.fillStyle = col; ctx.fillRect(b.x, b.y, b.w, b.h);
@@ -3936,7 +4076,7 @@ function drawSurvive() {
       ctx.fillStyle = "#fff"; ctx.font = "bold 22px sans-serif"; ctx.fillText(label, b.x + b.w / 2, b.y + 37);
     });
     ctx.fillStyle = "#ccc"; ctx.font = "14px sans-serif";
-    ctx.fillText("무기를 눌러 고르고 시작하기 · 키보드: ← → 고르기, Enter 시작, Esc 마을", W / 2, H / 2 + 290);
+    ctx.fillText("무기를 눌러 고르고 시작하기 · 키보드: ← → 고르기, Enter 시작, Esc 마을", W / 2, H / 2 + 292);
   }
   if (S.phase === "countdown" || S.phase === "resume") {
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-OFF, 0, SW, H);
