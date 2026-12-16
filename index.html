@@ -947,7 +947,7 @@ const PET_VIEWS = {
   squirrel: petViews("squirrel", [0.955 * 0.7, 0.91 * 0.7, 0.902 * 0.7]), // 🐿️ 다람쥐 (⏱️ 손놀림, 작게 0.7배)
   tiger:  petViews("whitetiger", [0.902, 0.906, 0.855]),  // 🐯 백호 (💪 힘)
   raccoon: petViews("raccoon", [0.895, 0.853, 0.849]),    // 🦝 너구리 (🧲 자석)
-  kitty:  petViews("kitty", [0.959, 0.93, 0.876]),         // 🐱 고양이 (💨 바람)
+  kitty:  petViews("kitty", [0.959, 0.93, 0.876]),         // 🐱 고양이 (💗 재생)
   cheetah: petViews("cheetah", [0.906, 0.938, 0.876]),    // 🐆 아기치타 (👟 신발)
 };
 const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐻", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦄", phoenix: "🐦‍🔥", hedgehog: "🦔", pig: "🐷", squirrel: "🐿️", cheetah: "🐆", tiger: "🐯", raccoon: "🦝", kitty: "🐱" };
@@ -1005,7 +1005,7 @@ const PET_WEAPON_MAX = 10;     // 펫은 모두 최대 10레벨 (만렙이면 �
 const PET_WEAPON_STEP = 0.03;  // 무기 펫: 레벨마다 그 무기 공격력·빈도 +3% (Lv.10 → +30%)
 const TIGER_ATK_PER_LV = 0.045;   // 🐯 백호: 모든 무기 공격력 +4.5%씩 (Lv.10 → +45%, 게임 안 💪 힘 +50%)
 const RACCOON_MAGNET_PER_LV = 0.13; // 🦝 너구리: 구슬 끌어당기기 +13%씩 (Lv.10 → +130%, 게임 안 🧲 자석 +150%)
-const KITTY_PROJ_PER_LV = 0.045;  // 🐱 고양이: 투사체 속도 +4.5%씩 (Lv.10 → +45%, 게임 안 💨 바람 +50%)
+const KITTY_REGEN_PER_LV = 0.045; // 🐱 고양이: 1초마다 체력 +0.045씩 (Lv.10 → 1초에 0.45, 게임 안 💗 재생 Lv.5 → 0.5)
 const SQUIRREL_CD_PER_LV = 0.03;  // 🐿️ 다람쥐: 모든 무기 쿨타임 -3%씩 (Lv.10 → -30%, 게임 안 ⏱️ 손놀림 -34%)
 const CHEETAH_SPEED_PER_LV = 0.035; // 🐆 아기치타: 서바이벌 이동속도 +3.5%씩 (Lv.10 → +35%, 게임 안 👟 신발 +40%)
 function petLv(kind) { return Math.min(PET_WEAPON_MAX, wallet[PET_LEVEL_KEY[kind]] || 0); }
@@ -1041,7 +1041,7 @@ const PETS = [ // 펫 목록
   { kind: "tiger", name: "백호", level: () => wallet.tigerLevel || 0, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "💪 모든 무기 공격력 +" + Math.round(Math.min(PET_WEAPON_MAX, lv) * TIGER_ATK_PER_LV * 100) + "%" },
   { kind: "kitty", name: "고양이", level: () => wallet.kittyLevel || 0, get max() { return PET_WEAPON_MAX; },
-    ability: (lv) => "💨 투사체 속도 +" + Math.round(Math.min(PET_WEAPON_MAX, lv) * KITTY_PROJ_PER_LV * 100) + "%" },
+    ability: (lv) => "💗 1초마다 체력 +" + Math.round(Math.min(PET_WEAPON_MAX, lv) * KITTY_REGEN_PER_LV * 100) / 100 },
   { kind: "squirrel", name: "다람쥐", level: () => wallet.squirrelLevel || 0, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "⏱️ 모든 무기 쿨타임 -" + Math.round(Math.min(PET_WEAPON_MAX, lv) * SQUIRREL_CD_PER_LV * 100) + "%" },
   { kind: "cheetah", name: "아기치타", level: () => wallet.cheetahLevel || 0, get max() { return PET_WEAPON_MAX; },
@@ -3080,19 +3080,19 @@ function svNeedXp(lv) { return 4 + (lv - 1) * 3; }
 // 🗡️ 무기 (evo = 진화 이름, pair = 진화에 필요한 짝꿍 능력)
 const SV_WEAPONS = {
   fire:   { icon: "🔥", name: "파이어볼",   desc: "가까운 적에게 뿅뿅 연속 발사 · 레벨마다 +1발", pair: "might", evo: "🌋 메테오",  evoDesc: "큰 불덩이가 터지며 주변까지 피해" },
-  laser:  { icon: "🗡️", name: "레이저 소드", desc: "바라보는 쪽을 쓱 훑어요 (관통) · 레벨마다 길고 넓게", pair: "wind",  evo: "🌪️ 회오리 소드", evoDesc: "한 바퀴 빙글 돌며 주변을 모두 베어요" },
+  laser:  { icon: "🗡️", name: "레이저 소드", desc: "바라보는 쪽을 쓱 훑어요 (관통) · 레벨마다 길고 넓게", pair: "regen", evo: "🌪️ 회오리 소드", evoDesc: "한 바퀴 빙글 돌며 주변을 모두 베어요" },
   spear:  { icon: "🔱", name: "빛의 창",    desc: "아무 적에게 꿰뚫는 창 · 레벨마다 +1개", pair: "boots", evo: "🌠 별똥별 창", evoDesc: "더 크고 많은 창이 쉴 새 없이 날아가요" },
   orbit:  { icon: "🌀", name: "회전 별",    desc: "내 주위를 돌며 닿는 적 공격 · 레벨마다 +1개", pair: "haste", evo: "🌟 은하수", evoDesc: "별 8개가 더 빠르게 돌아요" },
   bolt:   { icon: "⚡", name: "번개",       desc: "가끔 아무 적에게 번개 · 레벨마다 +1번", pair: "magnet", evo: "⛈️ 천둥구름", evoDesc: "번개가 쉬지 않고 떨어져요" },
-  aura:   { icon: "🔮", name: "신비한 오라", desc: "주변 적에게 피해 + 느리게 · 레벨마다 넓게", pair: "vigor", evo: "🌌 우주 오라", evoDesc: "아주 넓은 오라 + 더 느리게 + 적이 닿아 있으면 체력 회복" },
-  shield: { icon: "🛡️", name: "가시 방패", desc: "바라보는 쪽을 쾅! 멀리 밀쳐내요 · 레벨마다 넓고 세게", pair: "guard", evo: "🏰 철벽 방패", evoDesc: "사방을 쾅! + 나에게 닿는 적은 가시에 찔려요" },
-  coin:   { icon: "🪙", name: "행운 동전", desc: "가까운 적들에게 동전 던지기 · 레벨마다 +1개 · 가끔 황금 동전(3배)", pair: "luck", evo: "💰 황금비", evoDesc: "하늘에서 동전 비가 쏟아져 펑! 터져요" },
+  aura:   { icon: "🔮", name: "신비한 오라", desc: "주변 적에게 피해 + 느리게 · 레벨마다 넓게", pair: "vigor", evo: "🌌 우주 오라", evoDesc: "아주 넓은 오라 + 적이 더 느려져요" },
+  shield: { icon: "🛡️", name: "가시 방패", desc: "내 둘레를 쾅! 멀리 밀쳐내요 · 레벨마다 넓고 세게", pair: "guard", evo: "🏰 철벽 방패", evoDesc: "더 넓고 자주 쾅! + 나에게 닿는 적은 가시에 찔려요" },
+  coin:   { icon: "🪙", name: "행운 동전", desc: "동전이 적 3마리까지 튕겨요 · 레벨마다 +1개 · 가끔 황금 동전(3배)", pair: "luck", evo: "💰 황금비", evoDesc: "하늘에서 동전 비가 쏟아져 펑! 터져요" },
 };
 // ✨ 능력 (모든 무기를 강하게)
 const SV_PASSIVES = {
   might:  { icon: "💪", name: "힘",     desc: "모든 무기 공격력 +10%" },
-  haste:  { icon: "⏱️", name: "손놀림", desc: "모든 무기 쿨타임 -8%" },
-  wind:   { icon: "💨", name: "바람",   desc: "투사체 속도 +10% · 회전 별, 레이저도 빨라져요" },
+  haste:  { icon: "⏱️", name: "손놀림", desc: "모든 무기 쿨타임 -8% · 회전 별·레이저도 빨라져요" },
+  regen:  { icon: "💗", name: "재생",   desc: "1초마다 체력 +0.1 회복" },
   vigor:  { icon: "❤️", name: "체력",   desc: "최대 체력 +40" },
   boots:  { icon: "👟", name: "신발",   desc: "이동속도 +8%" },
   magnet: { icon: "🧲", name: "자석",   desc: "구슬 끌어당기기 +30%" },
@@ -3126,7 +3126,11 @@ function svP(id) { return S.passives[id] || 0; }                      // 능력 
 // id를 주면 그 무기 펫 보너스(레벨마다 +3%)도 더해요
 function svDmg(base, id) { return Math.round(player.attack * base * (1 + 0.1 * svP("might")) * (1 + TIGER_ATK_PER_LV * petLv("tiger")) * (1 + PET_WEAPON_STEP * svPetLv(id))); } // 🐯 백호: 모든 무기
 function svCd(frames, id) { return Math.max(4, Math.round(frames * Math.pow(0.92, svP("haste")) * (1 - SQUIRREL_CD_PER_LV * petLv("squirrel")) / (1 + PET_WEAPON_STEP * svPetLv(id)))); } // 🐿️ 다람쥐: 모든 무기
-function svProj() { return player.speedMul * (1 + 0.1 * svP("wind")) * (1 + KITTY_PROJ_PER_LV * petLv("kitty")); } // 🐱 고양이
+function svProj() { return player.speedMul; } // 투사체 속도는 늘 같아요 (빨라지는 건 모두 ⏱️ 쿨타임으로)
+const SV_REGEN_PER_LV = 0.1; // 💗 재생: 1초마다 체력 +0.1씩 (Lv.5 → 0.5)
+function svRegenPerSec() { return SV_REGEN_PER_LV * svP("regen") + KITTY_REGEN_PER_LV * petLv("kitty"); } // 💗 재생 + 🐱 고양이
+// ⏱️ 손놀림·🐿️ 다람쥐가 공격을 빠르게 하는 정도 (회전 별, 레이저 소드 휘두르기에도 써요, 최대 2배)
+function svHasteSpeed() { return Math.min(2, 1 / (Math.pow(0.92, svP("haste")) * (1 - SQUIRREL_CD_PER_LV * petLv("squirrel")))); }
 function svEvolved(id) { return !!S.evolved[id]; }
 
 const SURVIVE_BEST_KEY = "endlessRoad_survive_best_v1";
@@ -3375,8 +3379,8 @@ function svFormatTime(frames) {
 // 회전 별 수와 반지름
 function svOrbitInfo() {
   const evo = svEvolved("orbit");
-  // 💨 바람이 있으면 더 빨리 돌아요 (너무 빙글빙글하지 않게 최대 2배)
-  const fast = Math.min(2, svProj());
+  // ⏱️ 손놀림·🐿️ 다람쥐가 있으면 더 빨리 돌아요 (너무 빙글빙글하지 않게 최대 2배)
+  const fast = svHasteSpeed();
   return { n: evo ? 8 : svW("orbit"), r: evo ? 115 : 90, speed: (evo ? 0.085 : 0.055) * fast, cd: evo ? 10 : 20 };
 }
 function svAuraRadius() { return svEvolved("aura") ? 160 : 60 + 14 * svW("aura"); }
@@ -3385,7 +3389,7 @@ function svAuraSlow() { return svEvolved("aura") ? 0.6 : 0.7; } // 오라 안 �
 function svLaserInfo() {
   const lv = svW("laser"), evo = svEvolved("laser");
   return { len: evo ? 270 : 160 + 22 * lv, arc: evo ? Math.PI * 2 : (90 + 15 * lv) * Math.PI / 180,
-    dur: Math.max(8, Math.round((evo ? 26 : 16) / Math.min(2, svProj()))), cd: evo ? 45 : 95 - 6 * lv, dmg: evo ? SV_POWER.laserEvo : SV_POWER.laser };
+    dur: Math.max(8, Math.round((evo ? 26 : 16) / svHasteSpeed())), cd: evo ? 45 : 95 - 6 * lv, dmg: evo ? SV_POWER.laserEvo : SV_POWER.laser };
 }
 // 🪙 동전 그리기 (빙글빙글 돌아서 납작해졌다 둥글어졌다)
 function svDrawCoin(x, y, r, gold, spin) {
@@ -3402,8 +3406,8 @@ function svDrawCoin(x, y, r, gold, spin) {
 // 🛡️ 가시 방패: 반지름, 각도, 쉬는 시간, 밀어내는 거리
 function svShieldInfo() {
   const lv = svW("shield"), evo = svEvolved("shield");
-  return { r: evo ? 170 : 100 + 12 * lv, arc: evo ? Math.PI * 2 : (110 + 12 * lv) * Math.PI / 180,
-    cd: evo ? 55 : 78 - 4 * lv, dmg: evo ? SV_POWER.shieldEvo : SV_POWER.shield, push: evo ? 90 : 70 };
+  return { r: evo ? 185 : 95 + 11 * lv, arc: Math.PI * 2, // 캐릭터 둘레를 동그랗게
+    cd: evo ? 50 : 80 - 4 * lv, dmg: evo ? SV_POWER.shieldEvo : SV_POWER.shield, push: evo ? 90 : 65 };
 }
 function svAngleDiff(a) { a %= Math.PI * 2; return a < 0 ? a + Math.PI * 2 : a; } // 0 ~ 한 바퀴로 맞춰요
 
@@ -3492,18 +3496,14 @@ function svFireWeapons() {
       T.bolt = svCd(evo ? 30 : 80, "bolt");
     }
   }
+  // 💗 재생 (능력 + 🐱 고양이): 조금씩 모았다가 1씩 회복
+  const regen = svRegenPerSec();
+  if (regen > 0 && player.hp < player.maxHp) {
+    S.regenAcc = (S.regenAcc || 0) + regen / 60;
+    if (S.regenAcc >= 1) { const h = Math.floor(S.regenAcc); S.regenAcc -= h; player.hp = Math.min(player.maxHp, player.hp + h); }
+  }
   // 🔮 신비한 오라 / 🌌 우주 오라 (안에 들어온 적은 느려져요)
   if (svW("aura") > 0) {
-    // 🌌 우주 오라: 오라 안에 적이 있을 때만 1초에 체력 1씩 회복
-    if (svEvolved("aura")) {
-      S.auraHeal = (S.auraHeal || 0) + 1;
-      if (S.auraHeal >= 60) {
-        S.auraHeal = 0;
-        const r = svAuraRadius();
-        if (svTargets().some((e) => e.hp > 0 && Math.hypot(e.x - S.px, e.y - S.py - 10) < r + e.r))
-          player.hp = Math.min(player.maxHp, player.hp + 1);
-      }
-    }
     T.aura--;
     if (T.aura <= 0) {
       const evo = svEvolved("aura");
@@ -3562,7 +3562,7 @@ function svFireWeapons() {
             const e = near[i % near.length], gold = Math.random() < SV_GOLD_COIN;
             const a = Math.atan2(e.y - S.py, e.x - S.px) + (i >= near.length ? (Math.random() - 0.5) * 0.4 : 0), sp = 8 * svProj();
             S.bullets.push({ x: S.px, y: S.py, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: gold ? 11 : 8, coin: true, gold, spin: 0,
-              damage: svDmg(SV_POWER.coin, "coin") * (gold ? 3 : 1), life: 90 });
+              damage: svDmg(SV_POWER.coin, "coin") * (gold ? 3 : 1), life: 90, bounce: 2, hitIds: new Set() }); // 🪙 2번 튕겨요
           }
           T.coin = svCd(70, "coin");
         }
@@ -3658,8 +3658,24 @@ function updateSurvive() {
         b.hitIds.add(e); svHit(e, b.damage);
         continue;
       }
+      if (b.coin && b.hitIds.has(e)) continue;
       if (b.explode) svSplash(b.x, b.y, b.explode, Math.round(b.damage * 0.6)); // 🌋 메테오 폭발
       svHit(e, b.damage);
+      if (b.coin && b.bounce > 0) { // 🪙 동전이 땡! 하고 옆의 적에게 튕겨요
+        b.hitIds.add(e);
+        let next = null, best = 260;
+        for (const o of svTargets()) {
+          if (o.hp <= 0 || b.hitIds.has(o)) continue;
+          const d = Math.hypot(o.x - b.x, o.y - b.y);
+          if (d < best) { best = d; next = o; }
+        }
+        if (next) {
+          b.bounce--; b.life = 60;
+          const sp = Math.hypot(b.vx, b.vy), a = Math.atan2(next.y - b.y, next.x - b.x);
+          b.vx = Math.cos(a) * sp; b.vy = Math.sin(a) * sp;
+          break;
+        }
+      }
       const k = Math.hypot(b.vx, b.vy) || 1; // 살짝 밀려나요
       if (e !== S.boss) { e.x += b.vx / k * 4; e.y += b.vy / k * 4; }
       b.life = 0;
