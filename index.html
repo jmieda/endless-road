@@ -1404,9 +1404,9 @@ function saveWallet() { storageSet(SAVE_KEY, wallet); }
 // =============================================
 // 🥚 알 & 🐰 펫
 // =============================================
-const EGG_BASE = 0.40;      // 1라운드 보스 알 확률 40% (능력은 펫으로만 올라가니까 넉넉하게)
+const EGG_BASE = 0.60;      // 1번 보스 알 확률 60%
 const EGG_STEP = 0.10;      // 라운드마다 +10%
-const EGG_MAX = 0.90;       // 최대 90%
+const EGG_MAX = 1.00;       // 5번째 보스부터는 100%!
 function eggChance(round) { return Math.min(EGG_MAX, EGG_BASE + EGG_STEP * (round - 1)); }
 const HATCH_PRICE = 100;    // 부화 비용
 const PET_ATTACK_PER_LV = 10; // 토끼 레벨마다 공격력 +10 (중복 알 → 레벨업)
