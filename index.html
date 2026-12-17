@@ -803,7 +803,7 @@ function drawLobby() {
       ctx.textAlign = "center";
       const cx = SHOP_VIEW.x + SHOP_VIEW.w / 2, cy = SHOP_VIEW.y + SHOP_VIEW.h / 2;
       ctx.font = "40px sans-serif"; ctx.fillStyle = "#fff";
-      ctx.fillText("🐰🦊🐻🦏🐹🦄🐲", cx, cy - 50);
+      ctx.fillText("🐰🦊🐻🦏🐹🦌🐲", cx, cy - 50);
       ctx.fillStyle = "#ffe14d"; ctx.font = "bold 18px sans-serif";
       ctx.fillText("능력 강화는 이제 펫으로!", cx, cy);
       ctx.fillStyle = "#fff"; ctx.font = "14px sans-serif";
@@ -943,7 +943,7 @@ const PET_VIEWS = {
   phoenix: petViews("phoenix", [0.906, 0.856, 0.855]),  // 🐦‍🔥 불사조
   rhino:  petViews("rhino",  [0.967, 0.91, 0.862]),
   ferret: petViews("ferret", [0.988, 0.899, 0.869]),
-  bird:   petViews("unicorn", [0.98, 0.888, 0.883]), // 🦄 유니콘 (예전 파랑새 자리: 저장 이름은 그대로 bird)
+  bird:   petViews("deer", [0.895, 0.913, 0.88]),     // 🦌 아기사슴 (예전 파랑새·유니콘 자리: 저장 이름은 그대로 bird)
   hedgehog: petViews("hedgehog", [0.895 * 0.7, 0.859 * 0.7, 0.842 * 0.7]), // 🦔 고슴도치 (가시 방패, 햄스터처럼 작게 0.7배)
   pig:    petViews("pig", [0.895, 0.853, 0.842]),         // 🐷 아기돼지 (행운 동전)
   squirrel: petViews("squirrel", [0.955 * 0.7, 0.91 * 0.7, 0.902 * 0.7]), // 🐿️ 다람쥐 (⏱️ 손놀림, 작게 0.7배)
@@ -953,7 +953,7 @@ const PET_VIEWS = {
   fairy:  petViews("fairy", [0.87, 0.947, 0.842]),         // 🦋 나비요정 (부활, 아주 희귀)
   cheetah: petViews("cheetah", [0.906, 0.938, 0.876]),    // 🐆 아기치타 (👟 신발)
 };
-const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐻", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦄", phoenix: "🐦‍🔥", hedgehog: "🦔", pig: "🐷", squirrel: "🐿️", cheetah: "🐆", tiger: "🐯", raccoon: "🦝", kitty: "🐱", fairy: "🦋" };
+const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐻", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦌", phoenix: "🐦‍🔥", hedgehog: "🦔", pig: "🐷", squirrel: "🐿️", cheetah: "🐆", tiger: "🐯", raccoon: "🦝", kitty: "🐱", fairy: "🦋" };
 const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 64, rhino: 62, cat: 46, dragon: 66, ferret: 62, bird: 64, phoenix: 66, hedgehog: 44, pig: 60, squirrel: 46, cheetah: 62, tiger: 64, raccoon: 62, kitty: 64, fairy: 66 }; // 레벨 글씨를 머리 위 어디에 쓸지
 const RABBIT = { frames: 4, h: 64 }; // 옆모습 기준 화면 키 (클수록 펫이 커져요)
 // (x, y) = 발밑, flipRight = 오른쪽을 보게 뒤집기, frame = 몇 번째 그림, view = "side" / "front" / "back"
@@ -1027,7 +1027,7 @@ const PETS = [ // 펫 목록
     ability: (lv) => "🛡️ 방어력 +" + Math.round(turtleDefense(lv) * 100) + "%" },
   { kind: "rhino", name: "코뿔소", level: () => wallet.rhinoLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "❤️ 최대 체력 +" + Math.min(PET_WEAPON_MAX, lv) * RHINO_HP_PER_LV },
-  { kind: "bird", name: "유니콘", level: () => wallet.birdLevel, get max() { return PET_WEAPON_MAX; },
+  { kind: "bird", name: "아기사슴", level: () => wallet.birdLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("bird", lv) },
   { kind: "cat", name: "햄스터", level: () => wallet.catLevel, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => petWeaponText("cat", lv) },
@@ -1428,7 +1428,7 @@ const HATCH_TABLE = [ // 합계 100 (펫 16마리 각 6.125% + 🦋 나비요정
   { kind: "fox",      chance: 6.125 },
   { kind: "turtle",   chance: 6.125 }, // 🐻 곰
   { kind: "rhino",    chance: 6.125 },
-  { kind: "bird",     chance: 6.125 }, // 🦄 유니콘
+  { kind: "bird",     chance: 6.125 }, // 🦌 아기사슴
   { kind: "cat",      chance: 6.125 }, // 🐹 햄스터
   { kind: "dragon",   chance: 6.125 },
   { kind: "ferret",   chance: 6.125 },
