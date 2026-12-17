@@ -869,8 +869,9 @@ const cheetah = { kind: "cheetah", x: 980, y: 560, tx: 0, ty: 0, wait: 60, hop: 
 const tiger = { kind: "tiger", x: 460, y: 600, tx: 0, ty: 0, wait: 80, hop: 0, flip: false, speed: 1.5 }; // 🐯 백호
 const raccoon = { kind: "raccoon", x: 380, y: 680, tx: 0, ty: 0, wait: 100, hop: 0, flip: false, speed: 1.2 }; // 🦝 너구리
 const kitty = { kind: "kitty", x: 1060, y: 480, tx: 0, ty: 0, wait: 50, hop: 0, flip: false, speed: 1.6 };     // 🐱 고양이
-const lobbyPets = [pet, fox, turtle, rhino, bird, cat, dragon, ferret, phoenix, hedgehog, pig, tiger, kitty, squirrel, cheetah, raccoon];
-const PET_LEVEL_KEY = { rabbit: "petLevel", fox: "foxLevel", turtle: "turtleLevel", rhino: "rhinoLevel", cat: "catLevel", dragon: "dragonLevel", ferret: "ferretLevel", bird: "birdLevel", phoenix: "phoenixLevel", hedgehog: "hedgehogLevel", pig: "pigLevel", squirrel: "squirrelLevel", cheetah: "cheetahLevel", tiger: "tigerLevel", raccoon: "raccoonLevel", kitty: "kittyLevel" }; // 저장 이름
+const fairy = { kind: "fairy", x: 820, y: 380, tx: 0, ty: 0, wait: 60, hop: 0, flip: false, speed: 1.3 }; // 🦋 나비요정은 팔랑팔랑
+const lobbyPets = [pet, fox, turtle, rhino, bird, cat, dragon, ferret, phoenix, hedgehog, pig, tiger, kitty, squirrel, cheetah, raccoon, fairy];
+const PET_LEVEL_KEY = { rabbit: "petLevel", fox: "foxLevel", turtle: "turtleLevel", rhino: "rhinoLevel", cat: "catLevel", dragon: "dragonLevel", ferret: "ferretLevel", bird: "birdLevel", phoenix: "phoenixLevel", hedgehog: "hedgehogLevel", pig: "pigLevel", squirrel: "squirrelLevel", cheetah: "cheetahLevel", tiger: "tigerLevel", raccoon: "raccoonLevel", kitty: "kittyLevel", fairy: "fairyLevel" }; // 저장 이름
 // 👀 구경하기: 저장은 그대로 두고, 화면에만 모든 펫과 꾸미기 용품을 보여줘요 (능력치는 안 바뀌어요)
 let previewMode = false;
 function petLevelOf(p) {
@@ -948,10 +949,11 @@ const PET_VIEWS = {
   tiger:  petViews("whitetiger", [0.902, 0.906, 0.855]),  // 🐯 백호 (💪 힘)
   raccoon: petViews("raccoon", [0.895, 0.853, 0.849]),    // 🦝 너구리 (🧲 자석)
   kitty:  petViews("kitty", [0.959, 0.93, 0.876]),         // 🐱 고양이 (💗 재생)
+  fairy:  petViews("fairy", [0.87, 0.947, 0.842]),         // 🦋 나비요정 (부활, 아주 희귀)
   cheetah: petViews("cheetah", [0.906, 0.938, 0.876]),    // 🐆 아기치타 (👟 신발)
 };
-const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐻", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦄", phoenix: "🐦‍🔥", hedgehog: "🦔", pig: "🐷", squirrel: "🐿️", cheetah: "🐆", tiger: "🐯", raccoon: "🦝", kitty: "🐱" };
-const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 64, rhino: 62, cat: 46, dragon: 66, ferret: 62, bird: 64, phoenix: 66, hedgehog: 44, pig: 60, squirrel: 46, cheetah: 62, tiger: 64, raccoon: 62, kitty: 64 }; // 레벨 글씨를 머리 위 어디에 쓸지
+const PET_EMOJI = { rabbit: "🐰", fox: "🦊", turtle: "🐻", rhino: "🦏", cat: "🐹", dragon: "🐲", ferret: "🤍", bird: "🦄", phoenix: "🐦‍🔥", hedgehog: "🦔", pig: "🐷", squirrel: "🐿️", cheetah: "🐆", tiger: "🐯", raccoon: "🦝", kitty: "🐱", fairy: "🦋" };
+const PET_LABEL_H = { rabbit: 64, fox: 64, turtle: 64, rhino: 62, cat: 46, dragon: 66, ferret: 62, bird: 64, phoenix: 66, hedgehog: 44, pig: 60, squirrel: 46, cheetah: 62, tiger: 64, raccoon: 62, kitty: 64, fairy: 66 }; // 레벨 글씨를 머리 위 어디에 쓸지
 const RABBIT = { frames: 4, h: 64 }; // 옆모습 기준 화면 키 (클수록 펫이 커져요)
 // (x, y) = 발밑, flipRight = 오른쪽을 보게 뒤집기, frame = 몇 번째 그림, view = "side" / "front" / "back"
 function drawAnimal(kind, x, y, h, frame, flipRight, view) {
@@ -1048,6 +1050,8 @@ const PETS = [ // 펫 목록
     ability: (lv) => "👟 이동속도 +" + Math.round(Math.min(PET_WEAPON_MAX, lv) * CHEETAH_SPEED_PER_LV * 100) + "%" },
   { kind: "raccoon", name: "너구리", level: () => wallet.raccoonLevel || 0, get max() { return PET_WEAPON_MAX; },
     ability: (lv) => "🧲 구슬 끌어당기기 +" + Math.round(Math.min(PET_WEAPON_MAX, lv) * RACCOON_MAGNET_PER_LV * 100) + "%" },
+  { kind: "fairy", name: "나비요정", level: () => Math.min(1, wallet.fairyLevel || 0), max: 1, // 🦋 태어나자마자 MAX
+    ability: () => "🦋 한 판에 한 번, 쓰러지면 체력 절반으로 부활" },
 ];
 // 👤 캐릭터 설정 (남자 / 여자)
 const CHAR_BTN = { x: -OFF + 14, y: 136, w: 160, h: 36 }; // 왼쪽 위 (처음부터 버튼 아래)
@@ -1118,13 +1122,13 @@ function drawPetSilhouette(kind, x, y, h) {
   ctx.drawImage(silCanvas, 0, 0, 256 * fw / fh, 256, x - w * v.footX, y - h * v.footY, w, h);
 }
 // 🐾 펫 카드 자리 (나의 펫 / 도감 같이 써요): 한 줄에 3마리씩, 3줄
-const PETWIN = { px: W / 2 - 560, py: 64, pw: 1120, ph: 700 }; // 펫 창 (넓은 화면을 써요)
+const PETWIN = { px: W / 2 - 660, py: 64, pw: 1320, ph: 700 }; // 펫 창 (넓은 화면을 써요)
 function petCardRect(i) { // 한 줄에 4마리씩, 4줄
-  const { px, py, pw } = PETWIN, gap = 14, cw = (pw - 40 - gap * 3) / 4;
-  return { x: px + 20 + (i % 4) * (cw + gap), y: py + 58 + Math.floor(i / 4) * 124, w: cw, h: 114 };
+  const { px, py, pw } = PETWIN, gap = 12, cw = (pw - 40 - gap * 4) / 5; // 한 줄에 5마리씩, 4줄
+  return { x: px + 20 + (i % 5) * (cw + gap), y: py + 58 + Math.floor(i / 5) * 124, w: cw, h: 114 };
 }
 // 펫마다 부화 확률 (%)
-function hatchChance(kind) { const h = HATCH_TABLE.find((q) => q.kind === kind); return h ? h.chance : 0; }
+function hatchChance(kind) { const h = HATCH_TABLE.find((q) => q.kind === kind); return h ? Math.round(h.chance * 10) / 10 : 0; } // 보여 줄 때는 소수 한 자리 (6.2%)
 // 📖 펫 도감 창
 function drawDexWindow() {
   if (!dexWin) return;
@@ -1153,7 +1157,7 @@ function drawDexWindow() {
     ctx.fillText("알 확률 " + hatchChance(pt.kind) + "% · 최대 Lv." + (pt.max || 5), cx + 98, cy + 52, cw - 104);
     if (!have) ctx.fillText("아직 못 만났어요", cx + 98, cy + 70, cw - 104);
     ctx.fillStyle = "#fff"; ctx.font = "bold 14px sans-serif";
-    ctx.fillText("효과: " + pt.ability(1) + " / 레벨", cx + 10, cy + 98, cw - 20);
+    ctx.fillText("효과: " + pt.ability(1) + (pt.max === 1 ? "" : " / 레벨"), cx + 10, cy + 98, cw - 20);
   });
   const c = petCloseRect();
   ctx.fillStyle = "#8f4a2f"; ctx.fillRect(c.x, c.y, c.w, c.h);
@@ -1317,7 +1321,7 @@ function drawHatchWindow() {
   ctx.font = "bold 16px sans-serif";
   ctx.fillText(hatch.result || hatch.msg || (hatch.anim > 0 ? "두근두근…" : "알 1개 + " + HATCH_PRICE + "원으로 부화시켜요"), W / 2, py + 300);
   ctx.fillStyle = "#ddd"; ctx.font = "13px sans-serif";
-  ctx.fillText("펫 " + PETS.length + "마리 각 " + hatchChance("rabbit") + "%", W / 2, py + 328);
+  ctx.fillText("펫 " + (PETS.length - 1) + "마리 각 " + hatchChance("rabbit") + "% · 🦋 나비요정 " + hatchChance("fairy") + "%", W / 2, py + 328);
   ctx.fillText("같은 펫이 또 나오면 강화돼요!", W / 2, py + 348);
   // 버튼
   const labels = ["🥚 부화하기 (" + HATCH_PRICE + "원)", "🚪 나가기"];
@@ -1380,9 +1384,10 @@ function storageSet(key, value) {
 }
 
 // 지갑: 가진 돈과 상점에서 영구로 올린 공격력
-const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, phoenixLevel: 0, hedgehogLevel: 0, pigLevel: 0, squirrelLevel: 0, cheetahLevel: 0, tigerLevel: 0, raccoonLevel: 0, kittyLevel: 0, gender: "boy", hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
+const WALLET_START = { money: 0, bonusAttack: 0, bonusDefense: 0, fireRateLevel: 0, bonusShots: 0, bonusHoming: 0, hasHat: false, hatOn: false, speedLevel: 0, eggs: 0, petLevel: 0, foxLevel: 0, turtleLevel: 0, catLevel: 0, dragonLevel: 0, rhinoLevel: 0, ferretLevel: 0, birdLevel: 0, phoenixLevel: 0, hedgehogLevel: 0, pigLevel: 0, squirrelLevel: 0, cheetahLevel: 0, tigerLevel: 0, raccoonLevel: 0, kittyLevel: 0, fairyLevel: 0, gender: "boy", hasBear: false, costume: "" }; // (꾸미기 용품 accOwned, accWear 는 살 때 만들어져요)
 const wallet = Object.assign({}, WALLET_START, storageGet(SAVE_KEY) || {});
 for (const k of ["foxLevel", "birdLevel", "catLevel", "dragonLevel", "ferretLevel", "petLevel", "rhinoLevel", "turtleLevel", "phoenixLevel", "hedgehogLevel", "pigLevel", "squirrelLevel", "cheetahLevel", "tigerLevel", "raccoonLevel", "kittyLevel"]) wallet[k] = Math.min(PET_WEAPON_MAX, wallet[k] || 0); // 펫은 최대 10 (이미 키운 레벨은 그대로)
+wallet.fairyLevel = Math.min(1, wallet.fairyLevel || 0); // 🦋 나비요정은 Lv.1이 MAX
 
 // 상점에서 산 것이 반영된 "시작 능력치"
 function startAttack() { return PLAYER_ATTACK + wallet.bonusAttack + petAttack(); }
@@ -1417,23 +1422,24 @@ const RHINO_HP_PER_LV = 18;   // 🦏 코뿔소 레벨마다 최대 체력 +18 (
 function startMaxHp() { return 100 + Math.min(PET_WEAPON_MAX, wallet.rhinoLevel || 0) * RHINO_HP_PER_LV; }
 const FERRET_MAX = 5;         // 🤍 흰족제비는 최대 5레벨 (레벨마다 추격 파이어볼 +1, 아주 희귀해요)
 const BIRD_SPEED_PER_LV = 0.1; // 🐦 파랑새 레벨마다 공격속도(파이어볼 날아가는 속도) +10%
-const HATCH_TABLE = [ // 합계 100 (펫 16마리 모두 똑같이 6.25%, 돈은 안 나와요. 최대 레벨인 펫이 나오면 대신 300원)
-  { kind: "rabbit",   chance: 6.25 },
-  { kind: "fox",      chance: 6.25 },
-  { kind: "turtle",   chance: 6.25 }, // 🐻 곰
-  { kind: "rhino",    chance: 6.25 },
-  { kind: "bird",     chance: 6.25 }, // 🦄 유니콘
-  { kind: "cat",      chance: 6.25 }, // 🐹 햄스터
-  { kind: "dragon",   chance: 6.25 },
-  { kind: "ferret",   chance: 6.25 },
-  { kind: "phoenix",  chance: 6.25 }, // 🐦‍🔥 불사조
-  { kind: "hedgehog", chance: 6.25 }, // 🦔 고슴도치
-  { kind: "pig",      chance: 6.25 }, // 🐷 아기돼지
-  { kind: "tiger",    chance: 6.25 }, // 🐯 백호
-  { kind: "kitty",    chance: 6.25 }, // 🐱 고양이
-  { kind: "squirrel", chance: 6.25 }, // 🐿️ 다람쥐
-  { kind: "cheetah",  chance: 6.25 }, // 🐆 아기치타
-  { kind: "raccoon",  chance: 6.25 }, // 🦝 너구리
+const HATCH_TABLE = [ // 합계 100 (펫 16마리 각 6.1875% + 🦋 나비요정 1%, 최대 레벨인 펫이 나오면 대신 300원)
+  { kind: "rabbit",   chance: 6.1875 },
+  { kind: "fox",      chance: 6.1875 },
+  { kind: "turtle",   chance: 6.1875 }, // 🐻 곰
+  { kind: "rhino",    chance: 6.1875 },
+  { kind: "bird",     chance: 6.1875 }, // 🦄 유니콘
+  { kind: "cat",      chance: 6.1875 }, // 🐹 햄스터
+  { kind: "dragon",   chance: 6.1875 },
+  { kind: "ferret",   chance: 6.1875 },
+  { kind: "phoenix",  chance: 6.1875 }, // 🐦‍🔥 불사조
+  { kind: "hedgehog", chance: 6.1875 }, // 🦔 고슴도치
+  { kind: "pig",      chance: 6.1875 }, // 🐷 아기돼지
+  { kind: "tiger",    chance: 6.1875 }, // 🐯 백호
+  { kind: "kitty",    chance: 6.1875 }, // 🐱 고양이
+  { kind: "squirrel", chance: 6.1875 }, // 🐿️ 다람쥐
+  { kind: "cheetah",  chance: 6.1875 }, // 🐆 아기치타
+  { kind: "raccoon",  chance: 6.1875 }, // 🦝 너구리
+  { kind: "fairy",    chance: 1 },      // 🦋 나비요정: 아주 희귀!
 ];
 const HATCH_MONEY = 100;      // 알에서 펫 대신 돈이 나올 때
 const MAXED_PET_MONEY = 300;  // 이미 MAX(Lv.10)인 펫이 또 나올 때
@@ -3364,6 +3370,17 @@ function svHurt(amount) {
   player.hp -= amount;
   S.hurt = SV.hurtTime;
   svText("-" + amount, S.px, S.py - 60, "#ff6b6b", 20);
+  if (player.hp <= 0 && (wallet.fairyLevel || 0) > 0 && !S.revived) { // 🦋 나비요정: 한 판에 한 번 부활!
+    S.revived = true;
+    player.hp = Math.ceil(player.maxHp / 2);
+    S.hurt = 150; S.reviveFx = 120; // 2.5초 동안 무적
+    for (const e of S.enemies) { // 주변 적은 휙 밀어내요
+      const dx = e.x - S.px, dy = e.y - S.py, d = Math.hypot(dx, dy) || 1;
+      if (d < 260) { e.x += dx / d * (260 - d); e.y += dy / d * (260 - d); }
+    }
+    S.shots = [];
+    return;
+  }
   if (player.hp <= 0) {
     player.hp = 0;
     S.phase = "over";
@@ -4150,6 +4167,16 @@ function drawSurvive() {
     });
     ctx.fillStyle = "#ccc"; ctx.font = "14px sans-serif";
     ctx.fillText("무기를 눌러 고르고 시작하기 · 키보드: ← → 고르기, Enter 시작, Esc 마을", W / 2, H / 2 + 292);
+  }
+  if (S.reviveFx > 0) { // 🦋 부활 반짝
+    if (S.phase === "play") S.reviveFx--;
+    const k = S.reviveFx / 120;
+    ctx.save();
+    ctx.fillStyle = "rgba(235,200,255," + (0.45 * k) + ")"; ctx.fillRect(-OFF, 0, SW, H);
+    ctx.globalAlpha = Math.min(1, k * 2); ctx.textAlign = "center"; ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#7a3fb0"; ctx.lineWidth = 6; ctx.font = "bold 40px sans-serif";
+    ctx.strokeText("🦋 나비요정이 살려줬어요!", W / 2, H / 2 - 120); ctx.fillText("🦋 나비요정이 살려줬어요!", W / 2, H / 2 - 120);
+    ctx.restore();
   }
   if (S.phase === "countdown" || S.phase === "resume") {
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(-OFF, 0, SW, H);
