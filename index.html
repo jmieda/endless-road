@@ -177,11 +177,12 @@ bgImg.src = "dungeon_bg.png"; // 배경 그림 파일 (가로로 넓은 숲길, 
 const WALK = {
   // (프레임 사이에 투명한 여백을 넣은 그림이라, 옆 프레임 테두리가 선처럼 묻어나오지 않아요)
   // headX: 프레임 너비 중 머리 가운데 위치 (0 = 왼쪽 끝, 1 = 오른쪽 끝)
-  back:  { img: new Image(), headX: 0.5 }, // 뒷모습 (위로 걸을 때, 게임 중)
-  front: { img: new Image(), headX: 0.5 }, // 앞모습 (마을에서 아래로 걸을 때)
-  right: { img: new Image(), headX: 0.5 }, // 옆모습 (오른쪽으로 걸을 때)
+  // hMul 1.0333: 목이 보이게 머리를 살짝 올려서 그림이 조금 길어졌어요 (몸 크기는 그대로)
+  back:  { img: new Image(), headX: 0.5, hMul: 1.0333 }, // 뒷모습 (위로 걸을 때, 게임 중)
+  front: { img: new Image(), headX: 0.5, hMul: 1.0333 }, // 앞모습 (마을에서 아래로 걸을 때)
+  right: { img: new Image(), headX: 0.5, hMul: 1.0333 }, // 옆모습 (오른쪽으로 걸을 때)
 };
-WALK.left = { img: WALK.right.img, headX: 0.5, flip: true }; // 왼쪽은 오른쪽 그림을 뒤집어서
+WALK.left = { img: WALK.right.img, headX: 0.5, hMul: 1.0333, flip: true }; // 왼쪽은 오른쪽 그림을 뒤집어서
 // (새 캐릭터 그림은 2배 크기(키 240)로 저장해 두고, 그릴 때 부드럽게 줄여요)
 // 새 캐릭터는 "머리"와 "몸"을 따로 그려서 합친 그림이에요. 머리는 걸어도 제자리에 있어요.
 // 머리 위치 (칸 기준 비율): 나중에 머리띠·모자·안경 같은 꾸미기 용품을 여기에 맞춰 얹어요
@@ -190,9 +191,9 @@ const HEAD_ANCHOR = {
   right: { cx: 0.4759, top: 0, w: 0.9213, h: 0.5246 },
   back:  { cx: 0.4922, top: 0, w: 0.9534, h: 0.4846 },
 };
-WALK.back.img.src = "player_swalk_back.png";   // 날씬한 몸 (s = slim)
-WALK.front.img.src = "player_swalk_front.png";
-WALK.right.img.src = "player_swalk_side.png?v=3";
+WALK.back.img.src = "player_swalk_back.png?v=4";   // 날씬한 몸 (s = slim), ?v=4: 목이 보이게 고친 그림
+WALK.front.img.src = "player_swalk_front.png?v=4";
+WALK.right.img.src = "player_swalk_side.png?v=4";
 // 🐻 꾸미기: 곰돌이 머리띠를 한 캐릭터 그림 (머리띠 귀만큼 그림이 커서, 몸 크기가 같아지게 조금 크게 그려요)
 // 👗 꾸미기 용품: 칸(머리 / 얼굴 / 등)마다 하나씩, 여러 칸을 같이 쓸 수 있어요
 //   그림은 방향마다 1장 (앞, 오른쪽 옆, 뒤). 머리 위치(HEAD_ANCHOR)에 맞춰 얹어요
@@ -232,12 +233,12 @@ const ACCESSORIES = [
     imgs: { front: loadImg("acc_bg_winter.png") } },
 ];
 // 👗 모습 조합: 머리 칸 모습 + 옷 칸 모습 → 그에 맞는 캐릭터 걷기 그림 (player_<이름>_front/side/back.png)
-const RIBBON_H = { front: 1.0458, right: 1.0333, back: 1.05 }; // 리본만큼 그림이 위로 커요
+const RIBBON_H = { front: 1.0792, right: 1.0667, back: 1.0833 }; // 리본만큼 그림이 위로 커요
 const ONE_H = { front: 1, right: 1, back: 1 };
 const GIRL_H = { front: 1.0375, right: 1.05, back: 1.05 };
 const GIRL_RIBBON_H = { front: 1.1167, right: 1.0917, back: 1.0708 }; // 여자 + 리본 머리띠
 const GIRL_CATEAR_H = { front: 1.0958, right: 1.0958, back: 1.0667 }; // 여자 + 고양이 귀 머리띠 // 여자 머리 크기만큼
-const CATEAR_H = { front: 1.025, right: 1.0042, back: 1.0083 }; // 고양이 귀만큼 그림이 위로 커요
+const CATEAR_H = { front: 1.0583, right: 1.0417, back: 1.0417 }; // 고양이 귀만큼 그림이 위로 커요
 const LOOK_SETS = {
   "ribbon":      headWalk("sribbon", RIBBON_H),
   "catear":       headWalk("scatear", CATEAR_H),
@@ -250,9 +251,9 @@ const LOOK_SETS = {
   "girl+ribbon+dress":  headWalk("girldressribbon", { front: 1.1125, right: 1.0917, back: 1.0708 }),
   "girl+catear+dress":  headWalk("girldresscatear", { front: 1.0917, right: 1.0958, back: 1.0667 }),
   // 👖 청멜빵바지 (남녀 공용) / 👗 청멜빵치마 (여자 전용)
-  "overalls":            headWalk("soveralls", { front: 1.0083, right: 1.0, back: 1.0042 }),
-  "ribbon+overalls":     headWalk("sribbonoveralls", { front: 1.0542, right: 1.0333, back: 1.0583 }),
-  "catear+overalls":     headWalk("scatearoveralls", { front: 1.0333, right: 1.0042, back: 1.0167 }),
+  "overalls":            headWalk("soveralls", { front: 1.0417, right: 1.0333, back: 1.0375 }),
+  "ribbon+overalls":     headWalk("sribbonoveralls", { front: 1.0875, right: 1.0667, back: 1.0875 }),
+  "catear+overalls":     headWalk("scatearoveralls", { front: 1.0667, right: 1.0417, back: 1.0458 }),
   "girl+overalls":       headWalk("girloveralls", { front: 1.0458, right: 1.05, back: 1.0542 }),
   "girl+ribbon+overalls": headWalk("girloverallsribbon", { front: 1.125, right: 1.0917, back: 1.0792 }),
   "girl+catear+overalls": headWalk("girloverallscatear", { front: 1.1042, right: 1.0958, back: 1.075 }),
@@ -260,27 +261,27 @@ const LOOK_SETS = {
   "girl+ribbon+denimskirt": headWalk("girldenimskirtribbon", { front: 1.125, right: 1.0917, back: 1.0792 }),
   "girl+catear+denimskirt": headWalk("girldenimskirtcatear", { front: 1.1042, right: 1.0958, back: 1.075 }),
   // 🧥 떡볶이 코트 · 패딩 (남녀 공용)
-  "duffle":               headWalk("sduffle", { front: 1.0083, right: 1.0, back: 1.0042 }),
-  "ribbon+duffle":        headWalk("sribbonduffle", { front: 1.0542, right: 1.0333, back: 1.0583 }),
-  "catear+duffle":        headWalk("scatearduffle", { front: 1.0333, right: 1.0042, back: 1.0167 }),
+  "duffle":               headWalk("sduffle", { front: 1.0417, right: 1.0333, back: 1.0375 }),
+  "ribbon+duffle":        headWalk("sribbonduffle", { front: 1.0875, right: 1.0667, back: 1.0875 }),
+  "catear+duffle":        headWalk("scatearduffle", { front: 1.0667, right: 1.0417, back: 1.0458 }),
   "girl+duffle":          headWalk("girlduffle", { front: 1.0458, right: 1.05, back: 1.0542 }),
   "girl+ribbon+duffle":   headWalk("girlduffleribbon", { front: 1.125, right: 1.0917, back: 1.0792 }),
   "girl+catear+duffle":   headWalk("girldufflecatear", { front: 1.1042, right: 1.0958, back: 1.075 }),
-  "padding":              headWalk("spadding", { front: 1.0042, right: 1.0, back: 1.0125 }),
-  "ribbon+padding":       headWalk("sribbonpadding", { front: 1.0542, right: 1.0333, back: 1.0625 }),
-  "catear+padding":       headWalk("scatearpadding", { front: 1.0292, right: 1.0042, back: 1.0208 }),
+  "padding":              headWalk("spadding", { front: 1.0375, right: 1.0333, back: 1.0458 }),
+  "ribbon+padding":       headWalk("sribbonpadding", { front: 1.0875, right: 1.0667, back: 1.0958 }),
+  "catear+padding":       headWalk("scatearpadding", { front: 1.0625, right: 1.0417, back: 1.0542 }),
   "girl+padding":         headWalk("girlpadding", { front: 1.0458, right: 1.05, back: 1.0625 }),
   "girl+ribbon+padding":  headWalk("girlpaddingribbon", { front: 1.1208, right: 1.0917, back: 1.0833 }),
   "girl+catear+padding":  headWalk("girlpaddingcatear", { front: 1.1, right: 1.0958, back: 1.0792 }),
   // 🎅 산타 모자 · 산타복 (남녀 공용)
-  "santa": headWalk("ssanta", { front: 1.0625, right: 1.0583, back: 1.0583 }),
-  "santasuit": headWalk("ssantasuit", { front: 1.0083, right: 1.0042, back: 1.0083 }),
-  "ribbon+santasuit": headWalk("sribbonsantasuit", { front: 1.0542, right: 1.0375, back: 1.0625 }),
-  "catear+santasuit": headWalk("scatearsantasuit", { front: 1.0333, right: 1.0083, back: 1.0208 }),
-  "santa+santasuit": headWalk("ssantasantasuit", { front: 1.0708, right: 1.0583, back: 1.0708 }),
-  "santa+overalls": headWalk("ssantaoveralls", { front: 1.0708, right: 1.0583, back: 1.0625 }),
-  "santa+duffle": headWalk("ssantaduffle", { front: 1.0708, right: 1.0583, back: 1.0625 }),
-  "santa+padding": headWalk("ssantapadding", { front: 1.0708, right: 1.0583, back: 1.0708 }),
+  "santa": headWalk("ssanta", { front: 1.0958, right: 1.0917, back: 1.0917 }),
+  "santasuit": headWalk("ssantasuit", { front: 1.0417, right: 1.0375, back: 1.0417 }),
+  "ribbon+santasuit": headWalk("sribbonsantasuit", { front: 1.0875, right: 1.0708, back: 1.0958 }),
+  "catear+santasuit": headWalk("scatearsantasuit", { front: 1.0667, right: 1.0417, back: 1.05 }),
+  "santa+santasuit": headWalk("ssantasantasuit", { front: 1.1042, right: 1.0958, back: 1.1 }),
+  "santa+overalls": headWalk("ssantaoveralls", { front: 1.1042, right: 1.0917, back: 1.0958 }),
+  "santa+duffle": headWalk("ssantaduffle", { front: 1.1042, right: 1.0917, back: 1.0958 }),
+  "santa+padding": headWalk("ssantapadding", { front: 1.1042, right: 1.0917, back: 1.1042 }),
   "girl+santa": headWalk("girlslimsanta", { front: 1.0667, right: 1.0833, back: 1.075 }),
   "girl+santasuit": headWalk("girlsantasuit", { front: 1.0458, right: 1.0542, back: 1.0583 }),
   "girl+ribbon+santasuit": headWalk("girlsantasuitribbon", { front: 1.1167, right: 1.1, back: 1.0833 }),
@@ -325,9 +326,9 @@ function useLookSet(set) {
 function headWalk(name, hMul) {
   const set = {
     // 그림은 바로 불러오지 않고, 입을 때 useLookSet()이 불러와요
-    front: { img: new Image(), src: "player_" + name + "_front.png", headX: 0.5, hMul: hMul.front },
-    right: { img: new Image(), src: "player_" + name + "_side.png?v=3", headX: 0.5, hMul: hMul.right }, // ?v=3: 옆모습 고친 새 그림
-    back:  { img: new Image(), src: "player_" + name + "_back.png", headX: 0.5, hMul: hMul.back },
+    front: { img: new Image(), src: "player_" + name + "_front.png?v=4", headX: 0.5, hMul: hMul.front }, // ?v=4: 남자 목 고친 새 그림
+    right: { img: new Image(), src: "player_" + name + "_side.png?v=4", headX: 0.5, hMul: hMul.right },
+    back:  { img: new Image(), src: "player_" + name + "_back.png?v=4", headX: 0.5, hMul: hMul.back },
   };
   set.left = { img: set.right.img, headX: 0.5, hMul: hMul.right, flip: true };
   return set;
@@ -1073,7 +1074,7 @@ function drawCharWindow() {
     ctx.strokeStyle = on ? "#ffe14d" : "rgba(255,255,255,0.3)"; ctx.lineWidth = on ? 5 : 2; ctx.strokeRect(r.x, r.y, r.w, r.h);
     const img = set ? set.front.img : WALK.front.img; // 앞모습 첫 칸
     if (img.complete && img.naturalWidth) {
-      const fw = img.naturalWidth / 4, fh = img.naturalHeight, dh = 230 * (set ? set.front.hMul : 1), dw = fw * dh / fh;
+      const fw = img.naturalWidth / 4, fh = img.naturalHeight, dh = 230 * (set ? set.front.hMul : WALK.front.hMul), dw = fw * dh / fh;
       ctx.drawImage(img, 0, 0, fw, fh, r.x + r.w / 2 - dw / 2, r.y + 262 - dh, dw, dh);
     }
     ctx.fillStyle = "#fff"; ctx.font = "bold 24px sans-serif"; ctx.fillText(label, r.x + r.w / 2, r.y + 305);
@@ -1422,24 +1423,24 @@ const RHINO_HP_PER_LV = 18;   // 🦏 코뿔소 레벨마다 최대 체력 +18 (
 function startMaxHp() { return 100 + Math.min(PET_WEAPON_MAX, wallet.rhinoLevel || 0) * RHINO_HP_PER_LV; }
 const FERRET_MAX = 5;         // 🤍 흰족제비는 최대 5레벨 (레벨마다 추격 파이어볼 +1, 아주 희귀해요)
 const BIRD_SPEED_PER_LV = 0.1; // 🐦 파랑새 레벨마다 공격속도(파이어볼 날아가는 속도) +10%
-const HATCH_TABLE = [ // 합계 100 (펫 16마리 각 6.1875% + 🦋 나비요정 1%, 최대 레벨인 펫이 나오면 대신 300원)
-  { kind: "rabbit",   chance: 6.1875 },
-  { kind: "fox",      chance: 6.1875 },
-  { kind: "turtle",   chance: 6.1875 }, // 🐻 곰
-  { kind: "rhino",    chance: 6.1875 },
-  { kind: "bird",     chance: 6.1875 }, // 🦄 유니콘
-  { kind: "cat",      chance: 6.1875 }, // 🐹 햄스터
-  { kind: "dragon",   chance: 6.1875 },
-  { kind: "ferret",   chance: 6.1875 },
-  { kind: "phoenix",  chance: 6.1875 }, // 🐦‍🔥 불사조
-  { kind: "hedgehog", chance: 6.1875 }, // 🦔 고슴도치
-  { kind: "pig",      chance: 6.1875 }, // 🐷 아기돼지
-  { kind: "tiger",    chance: 6.1875 }, // 🐯 백호
-  { kind: "kitty",    chance: 6.1875 }, // 🐱 고양이
-  { kind: "squirrel", chance: 6.1875 }, // 🐿️ 다람쥐
-  { kind: "cheetah",  chance: 6.1875 }, // 🐆 아기치타
-  { kind: "raccoon",  chance: 6.1875 }, // 🦝 너구리
-  { kind: "fairy",    chance: 1 },      // 🦋 나비요정: 아주 희귀!
+const HATCH_TABLE = [ // 합계 100 (펫 16마리 각 6.125% + 🦋 나비요정 2%, 최대 레벨인 펫이 나오면 대신 300원)
+  { kind: "rabbit",   chance: 6.125 },
+  { kind: "fox",      chance: 6.125 },
+  { kind: "turtle",   chance: 6.125 }, // 🐻 곰
+  { kind: "rhino",    chance: 6.125 },
+  { kind: "bird",     chance: 6.125 }, // 🦄 유니콘
+  { kind: "cat",      chance: 6.125 }, // 🐹 햄스터
+  { kind: "dragon",   chance: 6.125 },
+  { kind: "ferret",   chance: 6.125 },
+  { kind: "phoenix",  chance: 6.125 }, // 🐦‍🔥 불사조
+  { kind: "hedgehog", chance: 6.125 }, // 🦔 고슴도치
+  { kind: "pig",      chance: 6.125 }, // 🐷 아기돼지
+  { kind: "tiger",    chance: 6.125 }, // 🐯 백호
+  { kind: "kitty",    chance: 6.125 }, // 🐱 고양이
+  { kind: "squirrel", chance: 6.125 }, // 🐿️ 다람쥐
+  { kind: "cheetah",  chance: 6.125 }, // 🐆 아기치타
+  { kind: "raccoon",  chance: 6.125 }, // 🦝 너구리
+  { kind: "fairy",    chance: 2 },      // 🦋 나비요정: 아주 희귀!
 ];
 const HATCH_MONEY = 100;      // 알에서 펫 대신 돈이 나올 때
 const MAXED_PET_MONEY = 300;  // 이미 MAX(Lv.10)인 펫이 또 나올 때
