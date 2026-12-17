@@ -3172,7 +3172,7 @@ function startSurvive() {
   S = {
     phase: "countdown", count: 180,
     px: 0, py: 0, dir: "front", moving: false, fx: 0, fy: 1, // fx, fy: 바라보는 방향
-    enemies: [], bullets: [], shots: [], texts: [], gems: [], bolts: [],
+    enemies: [], bullets: [], shots: [], texts: [], gems: [], bolts: [], items: [], bombFx: 0,
     time: 0, kills: 0, spawnTimer: 30, hurt: 0,
     level: 1, xp: 0, cards: null, cardSel: 0, pendingLevels: 0,
     boss: null, bossCount: 0, bossWarn: 0, nextBossAt: SV.bossEvery * 60,
@@ -3263,6 +3263,43 @@ function svSpawnEnemy() {
     speed: Math.min(2.3, 1.1 + 0.15 * m) * (green ? 0.8 : 1) * (0.85 + Math.random() * 0.3),
     fireTimer: 120 + Math.random() * 120,
   });
+}
+// 🎁 적이 가끔 떨어뜨리는 아이템 (적 1마리마다 확률)
+const SV_ITEMS = {
+  heart:  { icon: "❤️", chance: 0.006,  glow: "rgba(255,80,110,0.55)" },  // 체력 +40
+  magnet: { icon: "🧲", chance: 0.0025, glow: "rgba(90,170,255,0.55)" },  // 떨어진 구슬을 모두 끌어와요
+  bomb:   { icon: "💣", chance: 0.002,  glow: "rgba(255,150,40,0.6)" },   // 화면 안의 적 모두 펑!
+};
+const SV_HEART_HEAL = 40;
+const SV_BOMB_BOSS = 0.1;      // 💣 보스는 최대 체력의 10%만 깎여요
+const SV_ITEM_LIFE = 30 * 60;  // 30초 지나면 사라져요 (마지막 5초는 깜빡깜빡)
+function svMaybeDropItem(x, y) {
+  if (S.items.length >= 6) return; // 바닥에 너무 많이 쌓이지 않게
+  for (const kind in SV_ITEMS) {
+    if (Math.random() < SV_ITEMS[kind].chance) { S.items.push({ kind, x, y, life: SV_ITEM_LIFE }); return; }
+  }
+}
+function svPickItem(it) {
+  if (it.kind === "heart") {
+    const before = player.hp;
+    player.hp = Math.min(player.maxHp, player.hp + SV_HEART_HEAL);
+    svText("❤️ +" + (player.hp - before), S.px, S.py - 60, "#ff7a95", 22);
+  } else if (it.kind === "magnet") {
+    for (const g of S.gems) g.pull = true; // 💎 모두 나한테로!
+    svText("🧲 구슬 모두 모여라!", S.px, S.py - 60, "#8fd0ff", 22);
+  } else if (it.kind === "bomb") {
+    for (const e of S.enemies) {
+      if (Math.abs(e.x - S.px) < SW / 2 + 20 && Math.abs(e.y - S.py) < H / 2 + 20) { e.hp = 0; e.flash = 6; } // 화면 안의 적은 모두 펑
+    }
+    if (S.boss && Math.abs(S.boss.x - S.px) < SW / 2 + 40 && Math.abs(S.boss.y - S.py) < H / 2 + 40) {
+      const dmg = Math.round(S.boss.maxHp * SV_BOMB_BOSS); // 👑 보스는 즉사 말고 조금만
+      S.boss.hp = Math.max(1, S.boss.hp - dmg); S.boss.flash = 10;
+      svText("-" + dmg, S.boss.x, S.boss.y - 60, "#ffb347", 24);
+    }
+    S.shots = []; // 날아오던 총알도 사라져요
+    S.bombFx = 30;
+    svText("💣 펑!", S.px, S.py - 60, "#ffb347", 28);
+  }
 }
 // 💎 경험치 구슬
 function svDropGem(x, y, value) {
@@ -3745,6 +3782,7 @@ function updateSurvive() {
         if (svGiveMoney(coin)) svText("+" + coin + "원", e.x, e.y - 20, "#ffe14d", 14);
       }
       svDropGem(e.x, e.y, e.green ? 2 : 1);
+      svMaybeDropItem(e.x, e.y); // ❤️🧲💣 가끔 아이템!
     }
   }
   S.enemies = es.filter((e) => e.hp > 0 && Math.hypot(e.x - S.px, e.y - S.py) < 1600);
@@ -3767,6 +3805,13 @@ function updateSurvive() {
     if (gd < 22 && !g.got) { g.got = true; svGainXp(g.value); }
   }
   S.gems = S.gems.filter((g) => !g.got);
+  // --- 🎁 아이템 줍기 ---
+  for (const it of S.items) {
+    it.life--;
+    if (it.life > 0 && Math.hypot(it.x - S.px, it.y - (S.py + 10)) < 34) { it.life = 0; svPickItem(it); }
+  }
+  S.items = S.items.filter((it) => it.life > 0);
+  if (S.bombFx > 0) S.bombFx--;
 }
 
 // 👑 보스 공격 패턴
@@ -3863,6 +3908,18 @@ function drawSurvive() {
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(SW / 2, H / 2 + 10, r, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = evo ? "rgba(140,200,255,0.7)" : "rgba(200,150,255,0.7)"; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // 🎁 아이템 (둥실둥실, 사라지기 5초 전부터 깜빡깜빡)
+  for (const it of S.items) {
+    const x = it.x - camX, y = it.y - camY + Math.sin((S.time + it.x) * 0.08) * 4;
+    if (x < -30 || x > SW + 30 || y < -30 || y > H + 30) continue;
+    if (it.life < 300 && Math.floor(it.life / 8) % 2) continue;
+    ctx.save();
+    ctx.fillStyle = SV_ITEMS[it.kind].glow; ctx.beginPath(); ctx.arc(x, y, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.8)"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.font = "28px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(SV_ITEMS[it.kind].icon, x, y + 1);
+    ctx.restore();
   }
   // 💎 경험치 구슬
   for (const g of S.gems) {
@@ -4168,6 +4225,9 @@ function drawSurvive() {
     });
     ctx.fillStyle = "#ccc"; ctx.font = "14px sans-serif";
     ctx.fillText("무기를 눌러 고르고 시작하기 · 키보드: ← → 고르기, Enter 시작, Esc 마을", W / 2, H / 2 + 292);
+  }
+  if (S.bombFx > 0) { // 💣 펑! 주황색으로 번쩍
+    ctx.fillStyle = "rgba(255,160,60," + (0.4 * S.bombFx / 30) + ")"; ctx.fillRect(-OFF, 0, SW, H);
   }
   if (S.reviveFx > 0) { // 🦋 부활 반짝
     if (S.phase === "play") S.reviveFx--;
